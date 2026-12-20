@@ -190,7 +190,7 @@ function renderPending() {
   showBanner(parts.join(" "));
 }
 
-let pendingFix = null;
+let pendingFix = null, gpsRequest = 0;
 function openCheckin(v) {
   const f = $("#checkin-form"), dlg = $("#checkin");
   $("#ci-title").textContent = `Check in: ${v.name}`;
@@ -204,14 +204,18 @@ function openCheckin(v) {
   const tip = () => $("#key-tip").hidden = !!f.to.value || f.status.value === "in_use";
   f.to.onchange = tip; f.status.onchange = tip; tip();
   pendingFix = null;
+  const myRequest = ++gpsRequest;   // ignore a GPS answer that arrives after this dialog is gone
+  let pickedByHand = false;
+  f.at.onchange = () => { pickedByHand = true; };
   $("#ci-gps").textContent = "Getting location…";
   if ("geolocation" in navigator) {
     navigator.geolocation.getCurrentPosition(p => {
+      if (myRequest !== gpsRequest || !dlg.open) return;
       pendingFix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy_m: p.coords.accuracy };
       const near = nearestLocation(pendingFix);
-      if (near) f.at.value = near;
+      if (near && !pickedByHand) f.at.value = near;
       $("#ci-gps").textContent = `GPS ±${Math.round(p.coords.accuracy)} m${near ? " · at " + locName(near) : ""}`;
-    }, err => { $("#ci-gps").textContent = "No GPS (" + err.message + "). Pick the place below."; },
+    }, err => { if (myRequest !== gpsRequest) return; $("#ci-gps").textContent = "No GPS (" + err.message + "). Pick the place below."; },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
   } else $("#ci-gps").textContent = "This device has no GPS. Pick the place below.";
   dlg.onclose = async () => {
