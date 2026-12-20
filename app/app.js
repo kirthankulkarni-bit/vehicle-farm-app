@@ -1,6 +1,6 @@
 let STATUSES = [], CARGO = [];
 const STALE_HOURS = 24;   // a card is flagged if nobody has checked the vehicle in for this long
-let map, markers = {};
+let map, markers = {}, placeLayer;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const vehicles = () => Store.vehicles();
@@ -92,15 +92,21 @@ function renderCards() {
   vehicles().forEach(v => $(v.owner_group === "shared-nephew" ? "#cards-shared" : "#cards-farm").appendChild(card(v)));
 }
 
+function drawPlaces() {
+  placeLayer.clearLayers();
+  locations().filter(l => l.lat != null).forEach(l =>
+    L.circle([l.lat, l.lng], { radius: l.radius_m || 300, color: l.kind === "farm" ? "#2e7d32" : "#6a1b9a", weight: 1 })
+      .addTo(placeLayer).bindTooltip(esc(l.name)));
+}
+
 function renderMap() {
   if (!map) {
     map = L.map("map").setView([39.05, -77.4], 9);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
     }).addTo(map);
-    locations().filter(l => l.lat != null).forEach(l =>
-      L.circle([l.lat, l.lng], { radius: l.radius_m || 300, color: l.kind === "farm" ? "#2e7d32" : "#6a1b9a", weight: 1 })
-        .addTo(map).bindTooltip(esc(l.name)));
+    placeLayer = L.layerGroup().addTo(map);
+    drawPlaces();
   }
   Object.values(markers).forEach(m => m.remove());
   markers = {};
@@ -256,7 +262,7 @@ function setupFixPlace() {
       try {
         await Store.updatePlace(sel.value, fix);
         msg.textContent = `Saved. ${locName(sel.value)} is now where you are standing.`;
-        if (map) { map.remove(); map = null; renderMap.fitted = false; renderMap(); }
+        if (map) { drawPlaces(); map.setView([fix.lat, fix.lng], 15); }
       } catch (e) { msg.textContent = "Not saved: " + e.message; }
     }, err => { msg.textContent = "No GPS: " + err.message; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   };
