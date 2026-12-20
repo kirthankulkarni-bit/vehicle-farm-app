@@ -125,6 +125,8 @@ function renderPlan() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const days = [...Array(7)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; });
   const plans = Store.plans();
+  const warn = planWarnings(plans, id => { const c = Store.latestCheckin(id); return c && c.location_id; },
+    id => Store.status(id), vehName, locName);
   board.innerHTML = days.map(d => {
     const key = localISODate(d);
     const items = plans.filter(p => p.plan_date === key);
@@ -134,6 +136,7 @@ function renderPlan() {
         ${p.from_location ? esc(locName(p.from_location)) + " → " : "→ "}${esc(locName(p.to_location))}
         ${p.depart_time ? " · " + esc(String(p.depart_time).slice(0, 5)) : ""}
         ${p.purpose ? `<div class="muted">${esc(p.purpose)}</div>` : ""}
+        ${(warn[p.id] || []).map(w => `<div class="plan-warn">⚠ ${esc(w)}</div>`).join("")}
         <button class="link" data-del="${esc(p.id)}">remove</button></div>`).join("") : `<div class="muted">Nothing planned</div>`}
     </div>`;
   }).join("");

@@ -21,7 +21,9 @@ function weeklyTemplate(today = new Date()) {
   return [
     { vehicle_id: "dooley", plan_date: isoDate(wed), from_location: "vienna", to_location: "wheatland", depart_time: null,
       purpose: "Get Dooley out to Wheatland so it can bring the Friday load home" },
-    { vehicle_id: "odyssey-1", plan_date: isoDate(thu), from_location: "wheatland", to_location: "vienna", depart_time: null,
+    { vehicle_id: "odyssey-1", plan_date: isoDate(thu), from_location: "vienna", to_location: "wheatland", depart_time: "07:00",
+      purpose: "Go out for the Thursday harvest" },
+    { vehicle_id: "odyssey-1", plan_date: isoDate(thu), from_location: "wheatland", to_location: "vienna", depart_time: "15:00",
       purpose: "Thursday harvest home for washing and coolers" },
     { vehicle_id: "dooley", plan_date: isoDate(fri), from_location: "wheatland", to_location: "vienna", depart_time: "12:00",
       purpose: "Last of the picking: flowers, herbs, lettuce" },
@@ -44,8 +46,8 @@ function demoData(now = new Date()) {
   const checkins = [
     c("white-f150", 3, "job-site", 39.0437, -77.4875, { person_name: "Nephew", status: "in_use", cargo: ["building"], note: "Greenhouse build, back Monday" }),
     c("red-f350", 30, "wheatland", ...W, { person_name: "Nephew", note: "Trailer left hitched" }),
-    c("dooley", 50, "vienna", ...V, { person_name: "Hana", heading_to: "wheatland", status: "in_use", cargo: ["empty"] }),
-    c("dooley", 48, "wheatland", ...W, { person_name: "Hana", cargo: ["empty"], note: "Waiting for Friday flowers" }),
+    c("dooley", 50, "wheatland", ...W, { person_name: "Hana", heading_to: "vienna", status: "in_use", cargo: ["flowers", "herbs"] }),
+    c("dooley", 48, "vienna", ...V, { person_name: "Hana", cargo: ["empty"], note: "Unloaded. Free until Wednesday" }),
     c("odyssey-1", 26, "wheatland", ...W, { person_name: "Crew", heading_to: "vienna", status: "in_use", cargo: ["roots", "greens"] }),
     c("odyssey-1", 25, "vienna", ...V, { person_name: "Crew", cargo: [] }),
     c("odyssey-2", 5, "vienna", ...V, { person_name: "Crew", status: "dead_battery", note: "Key left on overnight" }),
@@ -70,4 +72,33 @@ function checkinsCSV(checkins, vehName, locName) {
   return [head.join(","), ...rows].join("\r\n") + "\r\n";
 }
 
-if (typeof module !== "undefined") module.exports = { weeklyTemplate, newTemplateRows, demoData, checkinsCSV, nextWeekday };
+// Check the plan board against where vehicles actually are.
+// Walks each vehicle's trips in date order, starting from its last check-in, and flags:
+//  - a trip that starts somewhere the vehicle won't be (e.g. "Dooley from Wheatland" while Dooley sits in Vienna)
+//  - a trip planned for a vehicle that's broken right now
+//  - the same vehicle planned twice for the same departure
+// Returns { [planId]: ["message", ...] }.
+function planWarnings(plans, whereNow, statusNow, vehName, locName) {
+  const out = {};
+  const add = (id, msg) => (out[id] = out[id] || []).push(msg);
+  const byVehicle = {};
+  for (const p of plans) (byVehicle[p.vehicle_id] = byVehicle[p.vehicle_id] || []).push(p);
+  for (const [vid, list] of Object.entries(byVehicle)) {
+    list.sort((a, b) => (a.plan_date + (a.depart_time || "")).localeCompare(b.plan_date + (b.depart_time || "")));
+    let at = whereNow(vid);
+    const seen = new Set();
+    for (const p of list) {
+      if (p.from_location && at && p.from_location !== at)
+        add(p.id, `${vehName(vid)} will be at ${locName(at)}, not ${locName(p.from_location)}. Plan a trip to get it there first.`);
+      const slot = p.plan_date + (p.depart_time || "");
+      if (seen.has(slot)) add(p.id, `${vehName(vid)} is planned twice at the same time.`);
+      seen.add(slot);
+      at = p.to_location || at;
+    }
+    if (["needs_repair", "dead_battery", "out_of_service"].includes(statusNow(vid)))
+      for (const p of list) add(p.id, `${vehName(vid)} is marked broken right now.`);
+  }
+  return out;
+}
+
+if (typeof module !== "undefined") module.exports = { planWarnings, weeklyTemplate, newTemplateRows, demoData, checkinsCSV, nextWeekday };
