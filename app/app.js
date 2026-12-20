@@ -1,4 +1,5 @@
 let STATUSES = [], CARGO = [];
+let cardFilter = null;   // { label, test(vehicle) } chosen by tapping a summary pill
 const STALE_HOURS = 24;   // a card is flagged if nobody has checked the vehicle in for this long
 let map, markers = {}, placeLayer;
 const $ = s => document.querySelector(s);
@@ -62,6 +63,7 @@ function card(v) {
     <div class="muted">${esc(v.type)}${v.has_trailer ? " · trailer" : ""}</div>
     <div class="where">📍 ${last ? (last.location_id ? esc(locName(last.location_id)) : "GPS point") : "No check-in yet"}
       ${last && last.heading_to ? ` → ${esc(locName(last.heading_to))}` : ""}</div>
+    ${v.owner_group === "shared-nephew" && last && last.person_name ? `<div class="who-has">🙋 Last with <b>${esc(last.person_name)}</b></div>` : ""}
     <div class="muted">${last ? `${ago(last.created_at)}${last.person_name ? " by " + esc(last.person_name) : ""}${last.pending ? " · waiting for signal" : ""}` : ""}</div>
     ${last && last.cargo && last.cargo.length ? `<div class="cargo">${last.cargo.map(c => esc((CARGO.find(x => x.id === c) || {}).label || c)).join(", ")}</div>` : ""}
     ${last && last.note ? `<div class="muted">“${esc(last.note)}”</div>` : ""}
@@ -76,20 +78,35 @@ function card(v) {
 function renderSummary() {
   const counts = {}; let problems = 0;
   vehicles().forEach(v => {
-    const c = Store.latestCheckin(v.id);
-    const where = c ? (c.location_id ? locName(c.location_id) : "Elsewhere") : "Unknown";
+    const where = placeLabel(v);
     counts[where] = (counts[where] || 0) + 1;
     if (["needs_repair", "dead_battery", "out_of_service"].includes(Store.status(v.id))) problems++;
   });
-  $("#summary").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1])
-    .map(([k, n]) => `<span><b>${n}</b> ${esc(k)}</span>`).join("") +
-    (problems ? `<span class="warn"><b>${problems}</b> need attention</span>` : "");
+  const pills = Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<button type="button" class="pill${cardFilter && cardFilter.label === k ? " on" : ""}" data-place="${esc(k)}"><b>${n}</b> ${esc(k)}</button>`).join("") +
+    (problems ? `<button type="button" class="pill warn${cardFilter && cardFilter.label === "attention" ? " on" : ""}" data-attention="1"><b>${problems}</b> need attention</button>` : "") +
+    (cardFilter ? `<button type="button" class="pill clear" data-clear="1">Show all ✕</button>` : "");
+  $("#summary").innerHTML = pills;
+  $("#summary").querySelectorAll(".pill").forEach(b => b.onclick = () => {
+    if (b.dataset.clear || (cardFilter && (cardFilter.label === b.dataset.place || (b.dataset.attention && cardFilter.label === "attention")))) cardFilter = null;
+    else if (b.dataset.attention) cardFilter = { label: "attention", test: v => ["needs_repair", "dead_battery", "out_of_service"].includes(Store.status(v.id)) };
+    else { const place = b.dataset.place; cardFilter = { label: place, test: v => placeLabel(v) === place }; }
+    renderCards();
+  });
+}
+
+function placeLabel(v) {
+  const c = Store.latestCheckin(v.id);
+  return c ? (c.location_id ? locName(c.location_id) : "Elsewhere") : "Unknown";
 }
 
 function renderCards() {
   renderSummary();
   $("#cards-shared").innerHTML = ""; $("#cards-farm").innerHTML = "";
-  vehicles().forEach(v => $(v.owner_group === "shared-nephew" ? "#cards-shared" : "#cards-farm").appendChild(card(v)));
+  const list = vehicles().filter(v => !cardFilter || cardFilter.test(v));
+  list.forEach(v => $(v.owner_group === "shared-nephew" ? "#cards-shared" : "#cards-farm").appendChild(card(v)));
+  $("#h-shared").hidden = !list.some(v => v.owner_group === "shared-nephew");
+  $("#h-farm").hidden = !list.some(v => v.owner_group !== "shared-nephew");
 }
 
 function drawPlaces() {
@@ -161,6 +178,10 @@ function openCheckin(v) {
   $("#ci-title").textContent = `Check in: ${v.name}`;
   f.status.value = Store.status(v.id);
   f.to.value = ""; f.note.value = ""; f.at.value = "";
+  // If today's plan has a trip for this vehicle, pre-fill where it's heading.
+  const today = localISODate(new Date());
+  const planned = Store.plans().find(p => p.vehicle_id === v.id && p.plan_date === today);
+  if (planned) f.to.value = planned.to_location;
   f.querySelectorAll("#ci-cargo input").forEach(i => i.checked = false);
   const tip = () => $("#key-tip").hidden = !!f.to.value || f.status.value === "in_use";
   f.to.onchange = tip; f.status.onchange = tip; tip();

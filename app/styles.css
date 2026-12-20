@@ -65,7 +65,10 @@ footer p { width:100%; text-align:center; }
 dialog h4 { margin: 8px 0 0; }
 
 #summary { display:flex; flex-wrap:wrap; gap:6px; margin: 4px 0 4px; }
-#summary span { background:#fff; border-radius:99px; padding: 4px 10px; font-size:.85rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
-#summary span.warn { background:#ffebee; color:#b71c1c; }
+.pill { background:#fff; border:1px solid #ddd; border-radius:99px; padding: 6px 12px; font-size:.85rem; color:#222; cursor:pointer; }
+.pill.warn { background:#ffebee; color:#b71c1c; border-color:#f3c5c5; }
+.pill.on { border-color: var(--green); box-shadow: 0 0 0 2px var(--green) inset; }
+.pill.clear { background:#eee; }
+.who-has { font-size:.95rem; }
 a.btn-link { display:inline-block; text-decoration:none; background:#fff; border:1px solid var(--green); color: var(--green); padding: 10px 12px; border-radius: 10px; font-size: .95rem; }
 .plan-warn { color:#8d4a00; background:#fff3e0; border-radius:6px; padding:4px 8px; font-size:.85rem; margin-top:4px; }

@@ -144,7 +144,11 @@ const Store = (() => {
     mode: useSupabase ? "supabase" : "local",
     async init(changeHandler) {
       onChange = changeHandler || onChange;
-      if (useSupabase) sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+      if (useSupabase) {
+        sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+        // If the login expires or is signed out on another tab, go back to the sign-in screen.
+        sb.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.reload(); });
+      }
     },
     async needsLogin() {
       if (!useSupabase) return false;
