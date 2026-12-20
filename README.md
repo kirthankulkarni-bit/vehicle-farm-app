@@ -50,4 +50,4 @@ Then open http://localhost:8000. To use GPS on a real phone, the app needs HTTPS
 Every push to `main` runs the tests and then publishes `app/` to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Setting up Supabase
-See [notes/supabase-setup.md](notes/supabase-setup.md).
+See [notes/supabase-setup.md](notes/supabase-setup.md). Then open `setup-check.html` on the live site to confirm everything is connected.

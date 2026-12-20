@@ -29,7 +29,11 @@ farmLoginEmail: "yourname+farm@gmail.com",
 Both of those keys are meant to be public. The security rules in `schema.sql` make sure only the signed-in farm login can read or change data.
 
 ## 5. Check it
-Open the live app. It should ask for the farm password, and the vehicles should load. Check in a vehicle on one phone, and it should show up on another phone within a second or two.
+Open `setup-check.html` on the live site (https://kirthankulkarni-bit.github.io/vehicle-farm-app/setup-check.html)
+and type the farm password. It checks the keys, the security rules, the login, the data and live updates,
+and tells you exactly what to fix if something is wrong. It only reads; it changes nothing.
+
+Then open the live app. It should ask for the farm password, and the vehicles should load. Check in a vehicle on one phone, and it should show up on another phone within a second or two.
 
 ## Free-tier notes
 - A free project **pauses after 7 days with no activity**. During the season the farm uses it every day, so that's fine. Over the winter break, open the app once a week or restore it from the dashboard.

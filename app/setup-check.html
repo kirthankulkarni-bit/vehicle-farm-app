@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVF Vehicles: setup check</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px auto; max-width: 640px; padding: 0 16px; color: #222; }
+  li { margin: 8px 0; list-style: none; }
+  .ok::before { content: "✅ "; } .bad::before { content: "❌ "; } .wait::before { content: "⏳ "; } .info::before { content: "ℹ️ "; }
+  .detail { color: #666; font-size: .85rem; display: block; margin-left: 1.6em; }
+  input, button { font-size: 1rem; padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
+  button { background: #2e7d32; color: #fff; border: 0; }
+  ul { padding: 0; }
+</style>
+</head>
+<body>
+<h1>Setup check</h1>
+<p>This page checks that the app is connected to Supabase correctly. It only reads data and changes nothing.</p>
+<form id="f">
+  <input type="password" id="pw" placeholder="Farm password" aria-label="Farm password" required>
+  <button>Run checks</button>
+</form>
+<ul id="out"></ul>
+<p><a href="./">Back to the app</a></p>
+<script src="vendor/supabase/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const out = document.getElementById("out");
+function line(kind, text, detail) {
+  const li = document.createElement("li"); li.className = kind; li.textContent = text;
+  if (detail) { const d = document.createElement("span"); d.className = "detail"; d.textContent = detail; li.appendChild(d); }
+  out.appendChild(li); return li;
+}
+async function run(password) {
+  out.innerHTML = "";
+  const cfg = window.FARM_CONFIG || {};
+  if (!cfg.supabaseUrl || !cfg.supabaseKey || !cfg.farmLoginEmail) {
+    line("bad", "app/config.js is missing supabaseUrl, supabaseKey or farmLoginEmail.", "Fill them in (notes/supabase-setup.md, step 4) and push.");
+    return;
+  }
+  line("ok", "config.js is filled in", cfg.supabaseUrl);
+  if (/service_role|sb_secret_/.test(cfg.supabaseKey)) {
+    line("bad", "config.js has the SECRET key. Replace it with the publishable (or anon) key right away.", "Then reset the secret key in Supabase, because it has been published.");
+    return;
+  }
+  let raw;
+  try { raw = await fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id&limit=1", { headers: { apikey: cfg.supabaseKey } }); }
+  catch (e) { line("bad", "Can't reach Supabase.", "Check the URL, and check that the project isn't paused in the Supabase dashboard. " + e.message); return; }
+  if (raw.status === 404) { line("bad", "Supabase answered, but the tables don't exist.", "Run db/schema.sql in the SQL Editor."); return; }
+  if (!raw.ok) { line("bad", `Supabase answered with HTTP ${raw.status}.`, "Check that supabaseKey is the publishable or anon key. " + (await raw.text()).slice(0, 200)); return; }
+  const anonRows = await raw.json();
+  if (anonRows.length) line("bad", "Signed-out visitors can read vehicles. Security rules are missing.", "Run db/schema.sql again.");
+  else line("ok", "Signed-out visitors can't see farm data");
+
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: false } });
+  const { error: authErr } = await sb.auth.signInWithPassword({ email: cfg.farmLoginEmail, password });
+  if (authErr) { line("bad", "Farm login failed: " + authErr.message, "Check the password, and that the user in Authentication > Users is confirmed."); return; }
+  line("ok", "Farm login works");
+
+  const counts = {};
+  for (const t of ["vehicles", "locations", "check_ins", "plans"]) {
+    const { count, error } = await sb.from(t).select("*", { count: "exact", head: true });
+    if (error) { line("bad", `Can't read ${t}: ${error.message}`, "Run db/schema.sql again."); return; }
+    counts[t] = count;
+  }
+  if (!counts.vehicles || !counts.locations) line("bad", `Found ${counts.vehicles} vehicles and ${counts.locations} places.`, "Run db/seed.sql in the SQL Editor.");
+  else line("ok", `${counts.vehicles} vehicles and ${counts.locations} places loaded`, `${counts.check_ins} check-ins and ${counts.plans} plans so far.`);
+
+  const rt = line("wait", "Checking live updates (realtime)…");
+  const status = await new Promise(resolve => {
+    const timer = setTimeout(() => resolve("TIMED_OUT"), 10000);
+    sb.channel("setup-check").on("postgres_changes", { event: "*", schema: "public", table: "check_ins" }, () => {})
+      .subscribe(s => { if (s !== "CLOSED") { clearTimeout(timer); resolve(s); } });
+  });
+  if (status === "SUBSCRIBED") { rt.className = "ok"; rt.textContent = "Live updates work"; }
+  else { rt.className = "bad"; rt.textContent = "Live updates didn't connect (" + status + "). Check-ins will still save; other phones see them when they reopen the app."; }
+
+  line("info", "Last manual check: in Authentication > Sign In / Providers, \"Allow new users to sign up\" should be OFF.");
+  await sb.auth.signOut();
+}
+document.getElementById("f").onsubmit = e => { e.preventDefault(); run(document.getElementById("pw").value).catch(err => line("bad", "Unexpected error: " + err.message)); };
+</script>
+</body>
+</html>
