@@ -101,4 +101,23 @@ function planWarnings(plans, whereNow, statusNow, vehName, locName) {
   return out;
 }
 
-if (typeof module !== "undefined") module.exports = { planWarnings, weeklyTemplate, newTemplateRows, demoData, checkinsCSV, nextWeekday };
+// Where each vehicle will be at the end of each day, if the plans happen.
+// days: ["2026-12-21", ...]. Returns { vehicleId: [{ at, moved }, ...one per day] }.
+function projectedLocations(vehicleIds, plans, days, whereNow) {
+  const out = {};
+  for (const vid of vehicleIds) {
+    const list = plans.filter(p => p.vehicle_id === vid)
+      .sort((a, b) => (a.plan_date + (a.depart_time || "")).localeCompare(b.plan_date + (b.depart_time || "")));
+    let at = whereNow(vid) || null;
+    // Trips dated before the first day shown still count toward where it starts.
+    for (const p of list) if (p.plan_date < days[0]) at = p.to_location || at;
+    out[vid] = days.map(d => {
+      const today = list.filter(p => p.plan_date === d);
+      for (const p of today) at = p.to_location || at;
+      return { at, moved: today.length > 0 };
+    });
+  }
+  return out;
+}
+
+if (typeof module !== "undefined") module.exports = { projectedLocations, planWarnings, weeklyTemplate, newTemplateRows, demoData, checkinsCSV, nextWeekday };

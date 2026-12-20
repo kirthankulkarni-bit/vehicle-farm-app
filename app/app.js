@@ -163,8 +163,23 @@ function renderPlan() {
         <button class="link" data-del="${esc(p.id)}">remove</button></div>`).join("") : `<div class="muted">Nothing planned</div>`}
     </div>`;
   }).join("");
+  renderOutlook();
   board.querySelectorAll("[data-del]").forEach(b => b.onclick = () =>
     Store.removePlan(+b.dataset.del).then(renderPlan).catch(e => showBanner("Couldn't remove plan: " + e.message, "error")));
+}
+
+function renderOutlook() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dates = [...Array(7)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; });
+  const days = dates.map(localISODate);
+  const vs = vehicles();
+  const proj = projectedLocations(vs.map(v => v.id), Store.plans(), days,
+    id => { const c = Store.latestCheckin(id); return c && c.location_id; });
+  const short = id => { const l = locations().find(x => x.id === id); return l ? (l.short_name || l.name) : "?"; };
+  $("#outlook-table").innerHTML =
+    `<thead><tr><th></th>${dates.map(d => `<th>${esc(d.toLocaleDateString(undefined, { weekday: "short" }))}<br><span class="muted">${d.getDate()}</span></th>`).join("")}</tr></thead>
+     <tbody>${vs.map(v => `<tr><th>${esc(v.name)}</th>${proj[v.id].map(c =>
+       `<td class="${c.moved ? "moved" : ""} k-${esc(c.at || "none")}">${c.at ? esc(short(c.at)) : "?"}</td>`).join("")}</tr>`).join("")}</tbody>`;
 }
 
 function renderPending() {

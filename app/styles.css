@@ -72,3 +72,12 @@ dialog h4 { margin: 8px 0 0; }
 .who-has { font-size:.95rem; }
 a.btn-link { display:inline-block; text-decoration:none; background:#fff; border:1px solid var(--green); color: var(--green); padding: 10px 12px; border-radius: 10px; font-size: .95rem; }
 .plan-warn { color:#8d4a00; background:#fff3e0; border-radius:6px; padding:4px 8px; font-size:.85rem; margin-top:4px; }
+.table-wrap { overflow-x:auto; }
+#outlook-table { border-collapse: collapse; font-size: .8rem; width: 100%; }
+#outlook-table th, #outlook-table td { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: center; white-space: nowrap; }
+#outlook-table tbody th { text-align: left; position: sticky; left: 0; background: #fff; }
+#outlook-table td.moved { font-weight: 700; }
+#outlook-table td.k-wheatland { background: #e8f5e9; }
+#outlook-table td.k-vienna { background: #e3f2fd; }
+#outlook-table td[class*="k-mkt-"] { background: #f3e5f5; }
+#outlook-table td.k-none { color: #aaa; }

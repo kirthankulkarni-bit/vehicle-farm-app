@@ -5,6 +5,7 @@
 create table if not exists locations (
   id text primary key,
   name text not null,
+  short_name text,                  -- for narrow table cells, e.g. "Wheatland"
   kind text not null check (kind in ('farm','market','partner_farm','service','job_site','other')),
   address text,
   lat double precision,
@@ -13,6 +14,8 @@ create table if not exists locations (
   market_day text,                  -- 'Sat' / 'Sun' for markets
   notes text
 );
+
+alter table locations add column if not exists short_name text;   -- for projects made before this column existed
 
 create table if not exists vehicles (
   id text primary key,

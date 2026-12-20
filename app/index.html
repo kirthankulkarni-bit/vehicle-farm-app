@@ -70,6 +70,11 @@
     </form>
     <div class="panel-row"><button type="button" id="template-btn" class="secondary">Add the usual Wed–Fri trips</button></div>
     <div id="plan-board"></div>
+    <details class="panel" id="outlook" open>
+      <summary>Where will everything be?</summary>
+      <p class="muted">Where each vehicle ends each day if the plans above happen. Bold means it moves that day.</p>
+      <div class="table-wrap"><table id="outlook-table"></table></div>
+    </details>
     <form id="plan-form" class="panel">
       <h3>Add a plan</h3>
       <select name="vehicle" required aria-label="Vehicle"></select>

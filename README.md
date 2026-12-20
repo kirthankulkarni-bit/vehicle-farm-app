@@ -16,6 +16,7 @@ who has the shared pickups, what's in each one, and where they're planned to go 
 - **Vehicle history**: tap a vehicle's name to see its last 10 check-ins, and "Show on map".
 - **Stale warning**: a card gets a yellow edge if nobody has checked the vehicle in for 24 hours.
 - **"Add the usual Wed–Fri trips"** fills the plan board with the weekly rhythm from the call.
+- **"Where will everything be?"**: a 7-day table of where each vehicle ends up each day if the plans happen.
 - **Plan warnings**: the board flags a trip that starts where the vehicle won't be, a broken vehicle, or a double booking.
 - **Key reminder** when parking, because a key left on is the most common reason a vehicle won't start.
 - **CSV download** of check-in history. In device-only mode there's also **Load demo data** for showing the app.

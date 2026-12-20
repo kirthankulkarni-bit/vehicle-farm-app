@@ -63,3 +63,15 @@ test("weekly template has no conflicts when vehicles start in Vienna", () => {
   const rows = weeklyTemplate(new Date(2026, 11, 20)).map((r, i) => ({ ...r, id: i }));
   assert.deepStrictEqual(planWarnings(rows, () => "vienna", () => "ready", name, name), {});
 });
+
+const { projectedLocations } = require("../app/extras.js");
+test("projected locations follow the plan day by day", () => {
+  const days = ["2026-12-23", "2026-12-24", "2026-12-25"];
+  const plans = [
+    { vehicle_id: "dooley", plan_date: "2026-12-23", to_location: "wheatland" },
+    { vehicle_id: "dooley", plan_date: "2026-12-25", to_location: "vienna" }];
+  const r = projectedLocations(["dooley", "sprinter"], plans, days, id => (id === "dooley" ? "vienna" : null));
+  assert.deepStrictEqual(r.dooley.map(x => x.at), ["wheatland", "wheatland", "vienna"]);
+  assert.deepStrictEqual(r.dooley.map(x => x.moved), [true, false, true]);
+  assert.deepStrictEqual(r.sprinter.map(x => x.at), [null, null, null]);
+});

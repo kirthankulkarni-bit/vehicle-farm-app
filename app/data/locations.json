@@ -1,14 +1,133 @@
 [
-  {"id":"vienna","name":"Vienna farm (hub)","kind":"farm","address":"9627 Leesburg Pike, Vienna, VA 22182","lat":38.9488,"lng":-77.2862,"radius_m":400,"coords":"approximate","notes":"Market prep happens here Fridays; most vehicles leave from here for markets."},
-  {"id":"wheatland","name":"Wheatland farm","kind":"farm","address":"Near Rt 287 (Berlin Tpk) & John Wolford Rd, north of Rt 9, Purcellville/Wheatland, VA","lat":39.2050,"lng":-77.6800,"radius_m":800,"coords":"approximate - must confirm","notes":"Most growing. Roots dug Wednesdays, harvest Thursdays, finish picking Fridays."},
-  {"id":"mkt-arlington","name":"Arlington Courthouse market","kind":"market","address":"N Courthouse Rd & Clarendon Blvd, Arlington, VA","lat":38.8900,"lng":-77.0850,"radius_m":300,"day":"Sat","coords":"approximate"},
-  {"id":"mkt-falls-church","name":"Falls Church market","kind":"market","address":"300 Park Ave, Falls Church, VA","lat":38.8830,"lng":-77.1712,"radius_m":300,"day":"Sat","coords":"approximate"},
-  {"id":"mkt-reston","name":"Reston market","kind":"market","address":"Lake Anne Village Center, Reston, VA","lat":38.9686,"lng":-77.3405,"radius_m":300,"day":"Sat","coords":"approximate - confirm site"},
-  {"id":"mkt-dupont","name":"Dupont Circle market","kind":"market","address":"20th St NW & Massachusetts Ave NW, Washington, DC","lat":38.9105,"lng":-77.0458,"radius_m":300,"day":"Sun","coords":"approximate"},
-  {"id":"mkt-takoma","name":"Takoma Park market","kind":"market","address":"Laurel Ave, Takoma Park, MD","lat":38.9770,"lng":-77.0128,"radius_m":300,"day":"Sun","coords":"approximate"},
-  {"id":"partner-sassafras-creek","name":"Sassafras Creek","kind":"partner_farm","lat":null,"lng":null,"coords":"unknown"},
-  {"id":"partner-fireside","name":"Fireside","kind":"partner_farm","lat":null,"lng":null,"coords":"unknown"},
-  {"id":"partner-second-spring","name":"Second Spring","kind":"partner_farm","lat":null,"lng":null,"coords":"unknown"},
-  {"id":"repair-shop","name":"Repair shop","kind":"service","lat":null,"lng":null,"coords":"unknown","notes":"Placeholder: vehicles out for repair."},
-  {"id":"job-site","name":"Nephew job site","kind":"job_site","lat":null,"lng":null,"coords":"varies","notes":"Pickups go to other farms for greenhouse/barn builds. GPS check-in records the real spot."}
+  {
+    "id": "vienna",
+    "name": "Vienna farm (hub)",
+    "short_name": "Vienna",
+    "kind": "farm",
+    "address": "9627 Leesburg Pike, Vienna, VA 22182",
+    "lat": 38.9488,
+    "lng": -77.2862,
+    "radius_m": 400,
+    "coords": "approximate",
+    "notes": "Market prep happens here Fridays; most vehicles leave from here for markets."
+  },
+  {
+    "id": "wheatland",
+    "name": "Wheatland farm",
+    "short_name": "Wheatland",
+    "kind": "farm",
+    "address": "Near Rt 287 (Berlin Tpk) & John Wolford Rd, north of Rt 9, Purcellville/Wheatland, VA",
+    "lat": 39.205,
+    "lng": -77.68,
+    "radius_m": 800,
+    "coords": "approximate - must confirm",
+    "notes": "Most growing. Roots dug Wednesdays, harvest Thursdays, finish picking Fridays."
+  },
+  {
+    "id": "mkt-arlington",
+    "name": "Arlington Courthouse market",
+    "short_name": "Arlington",
+    "kind": "market",
+    "address": "N Courthouse Rd & Clarendon Blvd, Arlington, VA",
+    "lat": 38.89,
+    "lng": -77.085,
+    "radius_m": 300,
+    "day": "Sat",
+    "coords": "approximate"
+  },
+  {
+    "id": "mkt-falls-church",
+    "name": "Falls Church market",
+    "short_name": "Falls Church",
+    "kind": "market",
+    "address": "300 Park Ave, Falls Church, VA",
+    "lat": 38.883,
+    "lng": -77.1712,
+    "radius_m": 300,
+    "day": "Sat",
+    "coords": "approximate"
+  },
+  {
+    "id": "mkt-reston",
+    "name": "Reston market",
+    "short_name": "Reston",
+    "kind": "market",
+    "address": "Lake Anne Village Center, Reston, VA",
+    "lat": 38.9686,
+    "lng": -77.3405,
+    "radius_m": 300,
+    "day": "Sat",
+    "coords": "approximate - confirm site"
+  },
+  {
+    "id": "mkt-dupont",
+    "name": "Dupont Circle market",
+    "short_name": "Dupont",
+    "kind": "market",
+    "address": "20th St NW & Massachusetts Ave NW, Washington, DC",
+    "lat": 38.9105,
+    "lng": -77.0458,
+    "radius_m": 300,
+    "day": "Sun",
+    "coords": "approximate"
+  },
+  {
+    "id": "mkt-takoma",
+    "name": "Takoma Park market",
+    "short_name": "Takoma",
+    "kind": "market",
+    "address": "Laurel Ave, Takoma Park, MD",
+    "lat": 38.977,
+    "lng": -77.0128,
+    "radius_m": 300,
+    "day": "Sun",
+    "coords": "approximate"
+  },
+  {
+    "id": "partner-sassafras-creek",
+    "name": "Sassafras Creek",
+    "short_name": "Sassafras",
+    "kind": "partner_farm",
+    "lat": null,
+    "lng": null,
+    "coords": "unknown"
+  },
+  {
+    "id": "partner-fireside",
+    "name": "Fireside",
+    "short_name": "Fireside",
+    "kind": "partner_farm",
+    "lat": null,
+    "lng": null,
+    "coords": "unknown"
+  },
+  {
+    "id": "partner-second-spring",
+    "name": "Second Spring",
+    "short_name": "2nd Spring",
+    "kind": "partner_farm",
+    "lat": null,
+    "lng": null,
+    "coords": "unknown"
+  },
+  {
+    "id": "repair-shop",
+    "name": "Repair shop",
+    "short_name": "Repair",
+    "kind": "service",
+    "lat": null,
+    "lng": null,
+    "coords": "unknown",
+    "notes": "Placeholder: vehicles out for repair."
+  },
+  {
+    "id": "job-site",
+    "name": "Nephew job site",
+    "short_name": "Job site",
+    "kind": "job_site",
+    "lat": null,
+    "lng": null,
+    "coords": "varies",
+    "notes": "Pickups go to other farms for greenhouse/barn builds. GPS check-in records the real spot."
+  }
 ]
