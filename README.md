@@ -11,6 +11,13 @@ who has the shared pickups, what's in each one, and where they're planned to go 
 - **Map** of the farms, the markets and the last position of every vehicle (OpenStreetMap, free).
 - **Plan board** for the next 7 days.
 - **"Which vehicle should I use?"** suggests the smallest vehicle that's ready and fits the load, based on what Hana said on the call.
+- **Dashboard stickers** (`stickers.html`): print a QR code for each vehicle. Scanning it opens that vehicle's check-in in one tap.
+- **"Fix a place's location"** on the map tab: stand at a farm or market and tap to move its circle to the right spot (the starting coordinates are approximate).
+- **Vehicle history**: tap a vehicle's name to see its last 10 check-ins, and "Show on map".
+- **Stale warning**: a card gets a yellow edge if nobody has checked the vehicle in for 24 hours.
+- **"Add the usual Wed–Fri trips"** fills the plan board with the weekly rhythm from the call.
+- **Key reminder** when parking, because a key left on is the most common reason a vehicle won't start.
+- **CSV download** of check-in history. In device-only mode there's also **Load demo data** for showing the app.
 - **Works offline.** The app opens with no signal. A check-in made without signal is saved on the phone and sent automatically when signal comes back.
 - **Installs to the home screen** (Add to Home Screen on iPhone, Install app on Android).
 

@@ -72,7 +72,22 @@ function card(v) {
   return el;
 }
 
+// One line at the top: how many vehicles are at each place right now.
+function renderSummary() {
+  const counts = {}; let problems = 0;
+  vehicles().forEach(v => {
+    const c = Store.latestCheckin(v.id);
+    const where = c ? (c.location_id ? locName(c.location_id) : "Elsewhere") : "Unknown";
+    counts[where] = (counts[where] || 0) + 1;
+    if (["needs_repair", "dead_battery", "out_of_service"].includes(Store.status(v.id))) problems++;
+  });
+  $("#summary").innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<span><b>${n}</b> ${esc(k)}</span>`).join("") +
+    (problems ? `<span class="warn"><b>${problems}</b> need attention</span>` : "");
+}
+
 function renderCards() {
+  renderSummary();
   $("#cards-shared").innerHTML = ""; $("#cards-farm").innerHTML = "";
   vehicles().forEach(v => $(v.owner_group === "shared-nephew" ? "#cards-shared" : "#cards-farm").appendChild(card(v)));
 }
@@ -222,6 +237,28 @@ function showOnMap(id) {
   if (c && c.lat != null) { map.setView([c.lat, c.lng], 14); markers[id] && markers[id].openPopup(); }
 }
 
+// Move a place's circle to where the phone is now (the starting coordinates are approximate).
+function setupFixPlace() {
+  const box = $("#fix-place"), sel = box.querySelector("select"), rad = box.querySelector("input[name=radius]");
+  options(sel, locations().filter(l => ["farm", "market", "partner_farm", "service"].includes(l.kind)));
+  const sync = () => { const l = locations().find(x => x.id === sel.value); rad.value = (l && l.radius_m) || 300; };
+  sel.onchange = sync; sync();
+  $("#fix-btn").onclick = () => {
+    const msg = $("#fix-msg");
+    if (!("geolocation" in navigator)) { msg.textContent = "This device has no GPS."; return; }
+    msg.textContent = "Getting location…";
+    navigator.geolocation.getCurrentPosition(async p => {
+      if (p.coords.accuracy > 100) { msg.textContent = `GPS is only accurate to ±${Math.round(p.coords.accuracy)} m. Try again outside.`; return; }
+      const fix = { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6), radius_m: Math.max(50, Math.min(3000, +rad.value || 300)) };
+      try {
+        await Store.updatePlace(sel.value, fix);
+        msg.textContent = `Saved. ${locName(sel.value)} is now where you are standing.`;
+        if (map) { map.remove(); map = null; renderMap.fitted = false; renderMap(); }
+      } catch (e) { msg.textContent = "Not saved: " + e.message; }
+    }, err => { msg.textContent = "No GPS: " + err.message; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  };
+}
+
 async function addUsualTrips() {
   const rows = newTemplateRows(Store.plans(), weeklyTemplate());
   if (!rows.length) { showBanner("The usual trips are already on the board."); return; }
@@ -250,9 +287,19 @@ function askName(force) {
     if (dlg.returnValue === "save" && f.name.value.trim()) localStorage.setItem("pvf-name", f.name.value.trim());
     setWho();
     if (force && !myName()) askName(true);
+    else if (force) openFromLink();
   };
   dlg.showModal();
 }
+// A dashboard sticker links to ?v=<vehicle id>, which opens that vehicle's check-in.
+function openFromLink() {
+  const id = new URLSearchParams(location.search).get("v");
+  if (!id) return;
+  history.replaceState(null, "", location.pathname);
+  const v = vehicles().find(x => x.id === id);
+  if (v) openCheckin(v);
+}
+
 function setWho() { $("#who").textContent = myName() ? "👤 " + myName() : "Set your name"; }
 
 async function showLogin() {
@@ -300,6 +347,7 @@ async function init() {
 
   document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   $("#template-btn").onclick = addUsualTrips;
+  setupFixPlace();
   $("#csv-btn").onclick = downloadCSV;
   if (Store.mode === "local") {
     $("#local-tools").hidden = false;
@@ -313,6 +361,7 @@ async function init() {
   setWho();
   renderAll();
   if (!myName()) askName(true);
+  else openFromLink();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 init();

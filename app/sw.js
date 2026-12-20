@@ -1,11 +1,11 @@
 // Offline support: keep the app's own files so it opens with no signal.
 // Network first (so updates show up), cached copy when offline.
 // Only same-site files are cached; live Supabase data is never cached here.
-const CACHE = "pvf-v3";
+const CACHE = "pvf-v4";
 const SHELL = ["./", "index.html", "styles.css", "config.js", "store.js", "suggest.js", "extras.js", "app.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
   "data/vehicles.json", "data/locations.json", "data/statuses.json", "data/cargo-categories.json",
-  "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "vendor/supabase/supabase.js"];
+  "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "vendor/supabase/supabase.js", "stickers.html", "vendor/qrcode/qrcode.js"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); });
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

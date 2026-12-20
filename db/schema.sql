@@ -84,6 +84,7 @@ alter table plans     enable row level security;
 drop policy if exists "team read locations" on locations;
 drop policy if exists "team read vehicles" on vehicles;
 drop policy if exists "team update vehicle status" on vehicles;
+drop policy if exists "team fix place position" on locations;
 drop policy if exists "team read check_ins" on check_ins;
 drop policy if exists "team add check_ins" on check_ins;
 drop policy if exists "team read plans" on plans;
@@ -92,6 +93,7 @@ drop policy if exists "team delete plans" on plans;
 
 create policy "team read locations" on locations for select to authenticated using (true);
 create policy "team read vehicles"  on vehicles  for select to authenticated using (true);
+create policy "team fix place position" on locations for update to authenticated using (true) with check (true);
 create policy "team update vehicle status" on vehicles for update to authenticated using (true) with check (true);
 create policy "team read check_ins" on check_ins for select to authenticated using (true);
 create policy "team add check_ins"  on check_ins for insert to authenticated with check (created_by = auth.uid());
@@ -102,6 +104,9 @@ create policy "team delete plans"   on plans     for delete to authenticated usi
 -- Only the status column of vehicles may be changed from the app.
 revoke update on vehicles from authenticated;
 grant update (status) on vehicles to authenticated;
+-- Only a place's position and circle size may be changed from the app ("Fix a place" on the map tab).
+revoke update on locations from authenticated;
+grant update (lat, lng, radius_m) on locations to authenticated;
 
 -- Realtime: a check-in or plan change shows up on everyone's screen.
 do $$

@@ -36,12 +36,23 @@
 </nav>
 <main>
   <section id="tab-vehicles" class="tab active">
+    <div id="summary"></div>
     <h2>Shared pickups</h2>
     <div id="cards-shared" class="cards"></div>
     <h2>Farm vehicles</h2>
     <div id="cards-farm" class="cards"></div>
   </section>
-  <section id="tab-map" class="tab"><div id="map"></div></section>
+  <section id="tab-map" class="tab">
+    <div id="map"></div>
+    <details class="panel" id="fix-place">
+      <summary>Fix a place's location</summary>
+      <p class="muted">Standing at a farm or market whose circle is in the wrong spot? Pick it and tap the button. This moves the circle to where you are.</p>
+      <select name="place"></select>
+      <label>Circle size (metres) <input type="number" name="radius" min="50" max="3000" step="50"></label>
+      <button type="button" class="primary" id="fix-btn">Use my current location</button>
+      <p class="muted" id="fix-msg"></p>
+    </details>
+  </section>
   <section id="tab-plan" class="tab">
     <form id="suggest-form" class="panel">
       <h3>Which vehicle should I use?</h3>
@@ -73,6 +84,7 @@
 </main>
 <footer>
   <button type="button" id="csv-btn" class="secondary">Download check-in history (CSV)</button>
+  <a class="secondary btn-link" href="stickers.html">Print dashboard stickers</a>
   <span id="local-tools" hidden>
     <button type="button" id="demo-btn" class="secondary">Load demo data</button>
     <button type="button" id="clear-btn" class="secondary">Clear this device</button>

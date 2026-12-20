@@ -19,7 +19,7 @@ h2 { font-size: 1rem; color: var(--muted); margin: 16px 4px 8px; text-transform:
 .cargo { font-size:.85rem; background:#eef5ee; padding:6px 8px; border-radius: 8px; }
 button.primary { background: var(--green); color:#fff; border:0; padding: 12px; border-radius: 10px; font-size: 1rem; }
 button.link { background:none; border:0; color:#c62828; font-size:.8rem; padding:0; }
-#map { height: calc(100vh - 130px); border-radius: 12px; }
+#map { height: calc(100vh - 200px); min-height: 320px; border-radius: 12px; margin-bottom: 12px; }
 .day { background:#fff; border-radius: 12px; padding: 10px 14px; margin-bottom: 10px; }
 .day h3 { margin: 0 0 6px; font-size: 1rem; }
 .plan { padding: 6px 0; border-top: 1px solid #eee; }
@@ -63,3 +63,8 @@ footer p { width:100%; text-align:center; }
 #d-history { padding-left: 18px; margin: 0; display:grid; gap:6px; font-size:.9rem; }
 #d-history li .muted { display:block; }
 dialog h4 { margin: 8px 0 0; }
+
+#summary { display:flex; flex-wrap:wrap; gap:6px; margin: 4px 0 4px; }
+#summary span { background:#fff; border-radius:99px; padding: 4px 10px; font-size:.85rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+#summary span.warn { background:#ffebee; color:#b71c1c; }
+a.btn-link { display:inline-block; text-decoration:none; background:#fff; border:1px solid var(--green); color: var(--green); padding: 10px 12px; border-radius: 10px; font-size: .95rem; }

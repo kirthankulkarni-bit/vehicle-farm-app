@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVF Vehicles: dashboard stickers</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; }
+  .intro { max-width: 640px; }
+  .sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .sticker { border: 2px dashed #999; border-radius: 12px; padding: 12px; text-align: center; break-inside: avoid; }
+  .sticker h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  .sticker p { margin: 4px 0 0; font-size: .8rem; color: #555; }
+  .sticker svg { width: 160px; height: 160px; }
+  button { padding: 10px 16px; font-size: 1rem; border-radius: 8px; border: 0; background: #2e7d32; color: #fff; }
+  @media print { .intro { display: none; } body { margin: 0; } .sheet { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Dashboard stickers</h1>
+  <p>Print this page and tape each sticker to that vehicle's dashboard or sun visor.
+     A driver scans it with the phone camera, and the app opens straight to that vehicle's check-in.</p>
+  <p><button onclick="print()">Print</button> <a href="./">Back to the app</a></p>
+</div>
+<div class="sheet" id="sheet"></div>
+<script src="vendor/qrcode/qrcode.js"></script>
+<script>
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const base = new URL("./", location.href).href;
+  fetch("data/vehicles.json").then(r => r.json()).then(vehicles => {
+    document.getElementById("sheet").innerHTML = vehicles.map(v => {
+      const url = base + "?v=" + encodeURIComponent(v.id);
+      const qr = qrcode(0, "M"); qr.addData(url); qr.make();
+      return `<div class="sticker"><h2>${esc(v.name)}</h2>${qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true })}
+        <p>Scan when you move this vehicle</p></div>`;
+    }).join("");
+  });
+</script>
+</body>
+</html>

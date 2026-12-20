@@ -19,11 +19,13 @@ const Store = (() => {
   // ---------- Local backend ----------
   const local = {
     read() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch (e) { return {}; } },
-    write() { localStorage.setItem(LOCAL_KEY, JSON.stringify({ checkins: cache.checkins, plans: cache.plans, status: cache.status })); },
+    write() { localStorage.setItem(LOCAL_KEY, JSON.stringify({ checkins: cache.checkins, plans: cache.plans, status: cache.status, placeFixes: cache.placeFixes || {} })); },
     async load() {
       const s = local.read();
       cache.checkins = s.checkins || []; cache.plans = s.plans || []; cache.status = s.status || {};
+      cache.placeFixes = s.placeFixes || {};
       [cache.vehicles, cache.locations] = await Promise.all([fetchJSON("vehicles.json"), fetchJSON("locations.json")]);
+      cache.locations.forEach(l => Object.assign(l, cache.placeFixes[l.id] || {}));
     },
     async addCheckin(c) {
       c.created_at = new Date().toISOString();
@@ -33,6 +35,12 @@ const Store = (() => {
     },
     async addPlan(p) { p.id = Date.now(); cache.plans.push(p); local.write(); },
     async removePlan(id) { cache.plans = cache.plans.filter(p => p.id !== id); local.write(); },
+    async updatePlace(id, fix) {
+      cache.placeFixes = cache.placeFixes || {};
+      cache.placeFixes[id] = fix;
+      Object.assign(cache.locations.find(l => l.id === id), fix);
+      local.write();
+    },
   };
 
   // ---------- Supabase backend ----------
@@ -109,6 +117,11 @@ const Store = (() => {
       if (error) throw error;
       await remote.loadPlans();
     },
+    async updatePlace(id, fix) {
+      const { error } = await sb.from("locations").update(fix).eq("id", id);
+      if (error) throw error;
+      Object.assign(cache.locations.find(l => l.id === id), fix);
+    },
   };
 
   // Check-ins made with no signal wait here until the phone is back online.
@@ -172,5 +185,6 @@ const Store = (() => {
     },
     addPlan: p => backend.addPlan(p),
     removePlan: id => backend.removePlan(id),
+    updatePlace: (id, fix) => backend.updatePlace(id, fix),
   };
 })();
