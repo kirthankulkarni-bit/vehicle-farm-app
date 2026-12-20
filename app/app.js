@@ -168,8 +168,11 @@ function renderPlan() {
 }
 
 function renderPending() {
-  const n = Store.pendingCount();
-  showBanner(n ? `${n} check-in${n > 1 ? "s" : ""} saved on this phone, will send when there's signal.` : "");
+  const n = Store.pendingCount(), off = Store.offlineSince();
+  const parts = [];
+  if (off) parts.push(`No signal. Showing what this phone last saw (${ago(off)}).`);
+  if (n) parts.push(`${n} check-in${n > 1 ? "s" : ""} saved on this phone, will send when there's signal.`);
+  showBanner(parts.join(" "));
 }
 
 let pendingFix = null;

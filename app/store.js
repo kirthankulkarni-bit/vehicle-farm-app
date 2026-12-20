@@ -7,12 +7,13 @@ const Store = (() => {
   const cfg = window.FARM_CONFIG;
   const LOCAL_KEY = "pvf-vehicles-v1";
   const QUEUE_KEY = "pvf-pending-checkins";
+  const SNAPSHOT_KEY = "pvf-last-shared-data";   // last data seen from Supabase, for opening with no signal
   const useSupabase = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase);
   let sb = null;
   let onChange = () => {};
   let cache = { vehicles: [], locations: [], checkins: [], plans: [], status: {} };
 
-  const byNewest = (a, b) => b.created_at.localeCompare(a.created_at);
+  const byNewest = (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at);
   const fetchJSON = name => fetch(cfg.dataPath + name).then(r => r.json());
   const todayISO = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
 
@@ -64,11 +65,28 @@ const Store = (() => {
       cache.plans = data;
     },
     async load() {
-      const { data, error } = await sb.from("locations").select("*").order("name");
-      if (error) throw error;
-      cache.locations = data;
-      await Promise.all([remote.loadVehicles(), remote.loadCheckins(), remote.loadPlans()]);
+      try {
+        const { data, error } = await sb.from("locations").select("*").order("name");
+        if (error) throw error;
+        cache.locations = data;
+        await Promise.all([remote.loadVehicles(), remote.loadCheckins(), remote.loadPlans()]);
+        remote.saveSnapshot();
+      } catch (e) {
+        // No signal: open with the last data this phone saw, if any.
+        const snap = remote.readSnapshot();
+        if (!snap) throw e;
+        Object.assign(cache, snap.cache);
+        remote.showPending();
+        cache.offlineSince = snap.saved_at;
+      }
     },
+    saveSnapshot() {
+      const { locations, vehicles, plans, status } = cache;
+      const checkins = cache.checkins.filter(c => !c.pending);
+      try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ saved_at: new Date().toISOString(), cache: { locations, vehicles, plans, status, checkins } })); }
+      catch (e) { /* storage full: not critical */ }
+    },
+    readSnapshot() { try { return JSON.parse(localStorage.getItem(SNAPSHOT_KEY)); } catch (e) { return null; } },
     subscribe() {
       sb.channel("farm")
         .on("postgres_changes", { event: "*", schema: "public", table: "check_ins" }, () => remote.loadCheckins().then(onChange))
@@ -80,15 +98,26 @@ const Store = (() => {
       window.addEventListener("online", () => queue.flush().then(remote.refresh));
     },
     async refresh() {
-      try { await Promise.all([remote.loadVehicles(), remote.loadCheckins(), remote.loadPlans()]); onChange(); }
+      try {
+        await Promise.all([remote.loadVehicles(), remote.loadCheckins(), remote.loadPlans()]);
+        if (!cache.locations.length || cache.offlineSince) {
+          const r = await sb.from("locations").select("*").order("name");
+          if (!r.error) cache.locations = r.data;
+        }
+        cache.offlineSince = null;
+        remote.saveSnapshot();
+        onChange();
+      }
       catch (e) {
         console.warn("refresh failed", e);
-        cache.checkins = cache.checkins.filter(c => !c.pending).concat(queue.read().map(q => ({ ...q, pending: true })));
+        remote.showPending();
         onChange();
       }
     },
     async insertCheckin(c) {
-      const row = { ...c }; delete row.pending; delete row.created_at;
+      // A check-in queued with no signal keeps the time it was made, not the time it was sent.
+      const row = { ...c }; delete row.pending;
+      if (!row.created_at) delete row.created_at;
       const { error } = await sb.from("check_ins").insert(row);
       if (error) throw error;
       if (c.status) {
@@ -100,12 +129,20 @@ const Store = (() => {
       try {
         await remote.insertCheckin(c);
       } catch (e) {
-        // No signal (common at the farm): keep it and send when back online.
+        // No signal (common at the farm): keep it on the phone and send it when back online.
+        // Show it right away; don't wait for a refresh that can't reach the server.
         if (navigator.onLine === false || /fetch|network/i.test(e.message || "")) {
           queue.push(c);
-        } else throw e;
+          remote.showPending();
+          return;
+        }
+        throw e;
       }
       await remote.refresh();
+    },
+    showPending() {
+      cache.checkins = cache.checkins.filter(c => !c.pending).concat(queue.read().map(q => ({ ...q, pending: true })));
+      for (const q of queue.read()) if (q.status) cache.status[q.vehicle_id] = q.status;
     },
     async addPlan(p) {
       const { error } = await sb.from("plans").insert(p);
@@ -159,7 +196,7 @@ const Store = (() => {
       const { error } = await sb.auth.signInWithPassword({ email: cfg.farmLoginEmail, password });
       if (error) throw error;
     },
-    async signOut() { if (sb) await sb.auth.signOut(); },
+    async signOut() { localStorage.removeItem(SNAPSHOT_KEY); if (sb) await sb.auth.signOut(); },
     async load() {
       await backend.load();
       if (useSupabase) { await queue.flush(); remote.subscribe(); }
@@ -171,6 +208,7 @@ const Store = (() => {
     history: (id, n = 5) => cache.checkins.filter(c => c.vehicle_id === id).sort(byNewest).slice(0, n),
     status: id => cache.status[id] || "ready",
     pendingCount: () => (useSupabase ? queue.read().length : 0),
+    offlineSince: () => cache.offlineSince || null,
     plans: () => cache.plans.slice().sort((a, b) =>
       (a.plan_date + (a.depart_time || "")).localeCompare(b.plan_date + (b.depart_time || ""))),
     allCheckins: () => cache.checkins.slice().sort(byNewest),

@@ -1,0 +1,24 @@
+const { chromium } = require(process.env.PW);
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, geolocation: { latitude: 38.9489, longitude: -77.2861 }, permissions: ['geolocation'] });
+  await ctx.route(/tile\.openstreetmap/, r => r.abort());
+  await ctx.route(/config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.FARM_CONFIG={supabaseUrl:"http://localhost:54321",supabaseKey:"sb_publishable_test",farmLoginEmail:"farm@example.com",dataPath:"data/"}' }));
+  await ctx.addInitScript(() => localStorage.setItem('pvf-name', 'Hana'));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8765/');
+  await p.waitForSelector('#login:not([hidden])'); await p.fill('#login-form input', 'right'); await p.click('#login-form button');
+  await p.waitForSelector('.card');
+  await p.locator('.card', { hasText: 'Sprinter' }).locator('button').click();
+  await p.waitForFunction(() => document.querySelector('#ci-gps').textContent.includes('GPS'));
+  await p.click('#checkin-form button[value=save]'); await p.waitForTimeout(600);
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500);
+  await ctx.setOffline(true);
+  await p.reload(); await p.waitForSelector('.card', { timeout: 15000 });
+  await p.waitForTimeout(500);
+  console.log('offline reopen cards', await p.locator('.card').count(), '| banner:', await p.textContent('#banner'));
+  console.log('sprinter:', (await p.locator('.card', { hasText: 'Sprinter' }).innerText()).split('\n').slice(2, 4).join(' | '));
+  await ctx.setOffline(false); await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(1500);
+  console.log('back online banner hidden:', await p.isHidden('#banner'));
+  console.log('errors', errs); await b.close();
+})();

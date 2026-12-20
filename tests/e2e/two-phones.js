@@ -47,6 +47,22 @@ const { chromium } = require(process.env.PW);
   await B.p.selectOption('#fix-place select', 'wheatland'); await B.p.click('#fix-btn');
   await B.p.waitForFunction(() => /Saved|Not/.test(document.querySelector('#fix-msg').textContent));
   console.log('fix place:', await B.p.textContent('#fix-msg'));
+  // offline check-in keeps its original time
+  await B.p.click('nav button[data-tab=vehicles]');
+  await B.ctx.setOffline(true);
+  await B.p.locator('.card', { hasText: 'Schubert' }).locator('button').click();
+  await B.p.waitForFunction(() => document.querySelector('#ci-gps').textContent.includes('GPS'));
+  await B.p.click('#checkin-form button[value=save]'); await B.p.waitForTimeout(600);
+  console.log('offline banner:', await B.p.textContent('#banner'), 'hidden', await B.p.isHidden('#banner'), 'queue', await B.p.evaluate(() => localStorage.getItem('pvf-pending-checkins')), 'card', (await B.p.locator('.card', { hasText: 'Schubert' }).innerText()).split('\n').slice(2,4).join(' | '));
+  await B.p.waitForTimeout(3000);
+  await B.ctx.setOffline(false); await B.p.waitForTimeout(1500);
+  console.log('banner hidden after online:', await B.p.isHidden('#banner'));
+  // reopen the app with no signal: should show last-seen data
+  await B.ctx.setOffline(true);
+  await B.p.reload().catch(() => {});
+  await B.p.waitForTimeout(1500);
+  console.log('offline reopen (no SW in test, page load fails expected):', B.p.url());
+  await B.ctx.setOffline(false);
   // sign out
   await A.p.click('#who'); await A.p.click('#signout-btn'); await A.p.waitForSelector('#login:not([hidden])');
   console.log('signed out -> login shown');
