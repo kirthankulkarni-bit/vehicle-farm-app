@@ -1,0 +1,194 @@
+[
+  {
+    "id": "dooley",
+    "name": "Dooley",
+    "type": "Box truck (dually)",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle",
+      "market"
+    ],
+    "capacity": "large",
+    "capacity_markets": 5,
+    "walk_in": true,
+    "notes": "You can stand up in it and load to the ceiling. Used for big loads (4 or 5 markets). Often sent to Wheatland mid-week so it can come back full on Friday.",
+    "source": "Recording.txt 02:08, 03:24, 04:46, 05:41",
+    "confirm": [
+      "Spelling: blog may say 'Dually'; Hana said 'Dooley' on the call"
+    ],
+    "capacity_estimated": false,
+    "has_trailer": false
+  },
+  {
+    "id": "sprinter",
+    "name": "Sprinter",
+    "type": "Van (Mercedes Sprinter style)",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle",
+      "market"
+    ],
+    "capacity": "large",
+    "capacity_markets": 6,
+    "walk_in": true,
+    "notes": "Looks like Dooley but bigger. One of the market vehicles.",
+    "source": "Recording.txt 02:21, 04:46",
+    "confirm": [
+      "Exact make/model"
+    ],
+    "capacity_estimated": true,
+    "has_trailer": false
+  },
+  {
+    "id": "schubert",
+    "name": "Schubert",
+    "type": "Cargo van",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle"
+    ],
+    "capacity": "medium",
+    "capacity_markets": 3,
+    "walk_in": false,
+    "notes": "",
+    "source": "Recording.txt 02:21",
+    "confirm": [
+      "Capacity compared with the Odysseys"
+    ],
+    "capacity_estimated": true,
+    "has_trailer": false
+  },
+  {
+    "id": "cargo-van",
+    "name": "Cargo Van",
+    "type": "Ford F-250 or F-350 (long)",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle"
+    ],
+    "capacity": "medium",
+    "capacity_markets": 3,
+    "walk_in": false,
+    "notes": "Hana called it 'the cargo van'; longer vehicle. Not sure if F-250 or F-350.",
+    "source": "Recording.txt 02:21",
+    "confirm": [
+      "F-250 or F-350"
+    ],
+    "capacity_estimated": true,
+    "has_trailer": false
+  },
+  {
+    "id": "odyssey-1",
+    "name": "Odyssey 1",
+    "type": "Honda Odyssey minivan",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle"
+    ],
+    "capacity": "small",
+    "capacity_markets": 2,
+    "walk_in": false,
+    "notes": "Goes back and forth the most. Right size for a 2-market load.",
+    "source": "Recording.txt 02:45, 03:24",
+    "confirm": [
+      "What the farm calls the two Odysseys (color? nickname?)"
+    ],
+    "capacity_estimated": false,
+    "has_trailer": false
+  },
+  {
+    "id": "odyssey-2",
+    "name": "Odyssey 2",
+    "type": "Honda Odyssey minivan",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle"
+    ],
+    "capacity": "small",
+    "capacity_markets": 2,
+    "walk_in": false,
+    "notes": "Second Odyssey.",
+    "source": "Recording.txt 02:45",
+    "confirm": [
+      "Nickname"
+    ],
+    "capacity_estimated": false,
+    "has_trailer": false
+  },
+  {
+    "id": "arlington-truck",
+    "name": "Arlington Truck",
+    "type": "Ford F-250 based truck",
+    "owner_group": "farm",
+    "roles": [
+      "shuttle",
+      "market"
+    ],
+    "capacity": "large",
+    "capacity_markets": 4,
+    "walk_in": false,
+    "notes": "Lower headroom, harder to load. Goes back and forth and is a market vehicle.",
+    "source": "Recording.txt 03:42, 04:46",
+    "confirm": [
+      "Does it always go to the Arlington market?"
+    ],
+    "capacity_estimated": true,
+    "has_trailer": false
+  },
+  {
+    "id": "box-truck",
+    "name": "Box Truck",
+    "type": "Box truck (bigger)",
+    "owner_group": "farm",
+    "roles": [
+      "market"
+    ],
+    "capacity": "xlarge",
+    "capacity_markets": 6,
+    "walk_in": true,
+    "notes": "Too big to shuttle between farms. Market vehicle only (about two markets, Saturday and Sunday).",
+    "source": "Recording.txt 04:35-05:12",
+    "confirm": [
+      "Name/nickname",
+      "Which markets"
+    ],
+    "capacity_estimated": true,
+    "has_trailer": false
+  },
+  {
+    "id": "white-f150",
+    "name": "White F-150",
+    "type": "Ford F-150 pickup (white)",
+    "owner_group": "shared-nephew",
+    "roles": [
+      "construction"
+    ],
+    "capacity": "medium",
+    "capacity_markets": null,
+    "walk_in": false,
+    "notes": "Shared with Hana's nephew's greenhouse/barn building side business. Top priority: who has it and where.",
+    "source": "Recording part2 (pickups section)",
+    "confirm": [],
+    "capacity_estimated": false,
+    "has_trailer": false
+  },
+  {
+    "id": "red-f350",
+    "name": "Red F-350",
+    "type": "Ford F-350 pickup (red) + big trailer",
+    "owner_group": "shared-nephew",
+    "roles": [
+      "construction"
+    ],
+    "capacity": "large",
+    "capacity_markets": null,
+    "walk_in": false,
+    "has_trailer": true,
+    "notes": "Comes with a big trailer. Shared with the nephew. Top priority to track.",
+    "source": "Recording part2 (pickups section)",
+    "confirm": [
+      "Is the trailer tracked separately (can it be unhitched and left somewhere)?"
+    ],
+    "capacity_estimated": false
+  }
+]

@@ -1,0 +1,5 @@
+[
+  {"id":"coordinator","label":"Coordinator (Hana)","can":["view","checkin","plan","status","manage_vehicles"],"notes":"Plans which vehicle goes where days ahead; everyone currently asks her."},
+  {"id":"driver","label":"Driver / crew","can":["view","checkin","status"]},
+  {"id":"nephew","label":"Nephew (shared pickups)","can":["view","checkin","status"],"notes":"Uses the white F-150 and red F-350; Hana often has to call to find them."}
+]

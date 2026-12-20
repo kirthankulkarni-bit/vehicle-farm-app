@@ -1,0 +1,12 @@
+[
+  {"id":"roots","label":"Roots (potatoes, garlic, sweet potatoes, carrots)","fragile":false},
+  {"id":"greens","label":"Lettuce and greens","fragile":true},
+  {"id":"herbs","label":"Herbs","fragile":true},
+  {"id":"flowers","label":"Flowers","fragile":true,"notes":"Need lots of capacity on Fridays."},
+  {"id":"tomatoes","label":"Tomatoes and fruiting crops","fragile":false},
+  {"id":"market-ready","label":"Bagged market-ready produce","fragile":false},
+  {"id":"csa","label":"CSA shares","fragile":false},
+  {"id":"equipment","label":"Tools, crates, equipment","fragile":false},
+  {"id":"building","label":"Building materials (nephew's jobs)","fragile":false},
+  {"id":"empty","label":"Empty","fragile":false}
+]

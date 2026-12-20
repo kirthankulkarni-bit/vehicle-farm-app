@@ -1,0 +1,253 @@
+let STATUSES = [], CARGO = [];
+let map, markers = {};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const vehicles = () => Store.vehicles();
+const locations = () => Store.locations();
+const locName = id => (locations().find(l => l.id === id) || {}).name || id || "Unknown";
+const vehName = id => (vehicles().find(v => v.id === id) || {}).name || id;
+const statusOf = id => STATUSES.find(s => s.id === id) || STATUSES[0];
+const myName = () => localStorage.getItem("pvf-name") || "";
+const localISODate = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const ago = iso => {
+  if (!iso) return "never";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  if (m < 1440) return Math.round(m / 60) + " h ago";
+  return Math.round(m / 1440) + " d ago";
+};
+
+// Distance in metres between two lat/lng points.
+function distance(a, b) {
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+// Name a GPS fix after the nearest known place, if it is inside that place's circle.
+function nearestLocation(pos) {
+  let best = null;
+  for (const l of locations()) {
+    if (l.lat == null) continue;
+    const d = distance(pos, l);
+    if (d <= (l.radius_m || 300) && (!best || d < best.d)) best = { id: l.id, d };
+  }
+  return best && best.id;
+}
+
+function options(sel, items, blank) {
+  sel.innerHTML = (blank ? `<option value="">${esc(blank)}</option>` : "") +
+    items.map(i => `<option value="${esc(i.id)}">${esc(i.label || i.name)}</option>`).join("");
+}
+
+function showBanner(text, kind = "info") {
+  const b = $("#banner");
+  if (!text) { b.hidden = true; return; }
+  b.textContent = text; b.className = kind; b.hidden = false;
+}
+
+function card(v) {
+  const last = Store.latestCheckin(v.id);
+  const st = statusOf(Store.status(v.id));
+  const el = document.createElement("article");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="card-top">
+      <strong>${esc(v.name)}</strong>
+      <span class="badge" style="background:${st.color}">${esc(st.label)}</span>
+    </div>
+    <div class="muted">${esc(v.type)}${v.has_trailer ? " · trailer" : ""}</div>
+    <div class="where">📍 ${last ? (last.location_id ? esc(locName(last.location_id)) : "GPS point") : "No check-in yet"}
+      ${last && last.heading_to ? ` → ${esc(locName(last.heading_to))}` : ""}</div>
+    <div class="muted">${last ? `${ago(last.created_at)}${last.person_name ? " by " + esc(last.person_name) : ""}${last.pending ? " · waiting for signal" : ""}` : ""}</div>
+    ${last && last.cargo && last.cargo.length ? `<div class="cargo">${last.cargo.map(c => esc((CARGO.find(x => x.id === c) || {}).label || c)).join(", ")}</div>` : ""}
+    ${last && last.note ? `<div class="muted">“${esc(last.note)}”</div>` : ""}
+    <button class="primary">I moved this vehicle</button>`;
+  el.querySelector("button").onclick = () => openCheckin(v);
+  return el;
+}
+
+function renderCards() {
+  $("#cards-shared").innerHTML = ""; $("#cards-farm").innerHTML = "";
+  vehicles().forEach(v => $(v.owner_group === "shared-nephew" ? "#cards-shared" : "#cards-farm").appendChild(card(v)));
+}
+
+function renderMap() {
+  if (!map) {
+    map = L.map("map").setView([39.05, -77.4], 9);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    locations().filter(l => l.lat != null).forEach(l =>
+      L.circle([l.lat, l.lng], { radius: l.radius_m || 300, color: l.kind === "farm" ? "#2e7d32" : "#6a1b9a", weight: 1 })
+        .addTo(map).bindTooltip(esc(l.name)));
+  }
+  Object.values(markers).forEach(m => m.remove());
+  markers = {};
+  vehicles().forEach(v => {
+    const c = Store.latestCheckin(v.id);
+    if (!c || c.lat == null) return;
+    markers[v.id] = L.marker([c.lat, c.lng]).addTo(map)
+      .bindTooltip(esc(v.name), { permanent: true, direction: "right", offset: [10, -20] })
+      .bindPopup(`<b>${esc(v.name)}</b><br>${esc(statusOf(Store.status(v.id)).label)}<br>${ago(c.created_at)}${c.person_name ? " by " + esc(c.person_name) : ""}`);
+  });
+  setTimeout(() => map.invalidateSize(), 50);
+}
+
+function renderPlan() {
+  const board = $("#plan-board");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = [...Array(5)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; });
+  const plans = Store.plans();
+  board.innerHTML = days.map(d => {
+    const key = localISODate(d);
+    const items = plans.filter(p => p.plan_date === key);
+    return `<div class="day"><h3>${d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</h3>
+      ${items.length ? items.map(p => `<div class="plan">
+        <b>${esc(vehName(p.vehicle_id))}</b>
+        ${p.from_location ? esc(locName(p.from_location)) + " → " : "→ "}${esc(locName(p.to_location))}
+        ${p.depart_time ? " · " + esc(String(p.depart_time).slice(0, 5)) : ""}
+        ${p.purpose ? `<div class="muted">${esc(p.purpose)}</div>` : ""}
+        <button class="link" data-del="${esc(p.id)}">remove</button></div>`).join("") : `<div class="muted">Nothing planned</div>`}
+    </div>`;
+  }).join("");
+  board.querySelectorAll("[data-del]").forEach(b => b.onclick = () =>
+    Store.removePlan(+b.dataset.del).then(renderPlan).catch(e => showBanner("Couldn't remove plan: " + e.message, "error")));
+}
+
+function renderPending() {
+  const n = Store.pendingCount();
+  showBanner(n ? `${n} check-in${n > 1 ? "s" : ""} saved on this phone, will send when there's signal.` : "");
+}
+
+let pendingFix = null;
+function openCheckin(v) {
+  const f = $("#checkin-form"), dlg = $("#checkin");
+  $("#ci-title").textContent = `Check in: ${v.name}`;
+  f.status.value = Store.status(v.id);
+  f.to.value = ""; f.note.value = ""; f.at.value = "";
+  f.querySelectorAll("#ci-cargo input").forEach(i => i.checked = false);
+  pendingFix = null;
+  $("#ci-gps").textContent = "Getting location…";
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(p => {
+      pendingFix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy_m: p.coords.accuracy };
+      const near = nearestLocation(pendingFix);
+      if (near) f.at.value = near;
+      $("#ci-gps").textContent = `GPS ±${Math.round(p.coords.accuracy)} m${near ? " · at " + locName(near) : ""}`;
+    }, err => { $("#ci-gps").textContent = "No GPS (" + err.message + "). Pick the place below."; },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  } else $("#ci-gps").textContent = "This device has no GPS. Pick the place below.";
+  dlg.onclose = async () => {
+    if (dlg.returnValue !== "save") return;
+    const at = f.at.value || null;
+    const loc = locations().find(l => l.id === at);
+    // If GPS failed but they picked a place, put the pin on that place.
+    const fix = pendingFix || (loc && loc.lat != null ? { lat: loc.lat, lng: loc.lng, accuracy_m: null } : {});
+    try {
+      await Store.addCheckin({
+        vehicle_id: v.id, person_name: myName() || null,
+        lat: fix.lat ?? null, lng: fix.lng ?? null, accuracy_m: fix.accuracy_m ?? null,
+        location_id: at, heading_to: f.to.value || null, status: f.status.value,
+        cargo: [...f.querySelectorAll("#ci-cargo input:checked")].map(i => i.value), note: f.note.value || null
+      });
+    } catch (e) { showBanner("Check-in not saved: " + e.message, "error"); return; }
+    renderAll();
+  };
+  dlg.showModal();
+}
+
+function renderSuggestions(e) {
+  e.preventDefault();
+  const sf = $("#suggest-form");
+  const res = suggestVehicles({
+    vehicles: vehicles(), statusOf: id => Store.status(id), plans: Store.plans(),
+    date: sf.date.value, trip: sf.trip.value, markets: +sf.markets.value, tall: sf.tall.checked
+  });
+  const box = $("#suggestions");
+  if (!res.length) { box.innerHTML = `<p class="muted">No ready vehicle is big enough. Try splitting the load.</p>`; return; }
+  box.innerHTML = res.map((r, i) => `<div class="suggestion">
+      <b>${i === 0 ? "Best: " : ""}${esc(r.vehicle.name)}</b>
+      <div class="muted">${r.reasons.map(esc).join(" · ")}</div>
+      <button type="button" class="link use" data-id="${esc(r.vehicle.id)}">Plan it</button></div>`).join("");
+  box.querySelectorAll(".use").forEach(b => b.onclick = () => {
+    const pf = $("#plan-form");
+    pf.vehicle.value = b.dataset.id; pf.date.value = sf.date.value;
+    if (sf.trip.value === "shuttle") { pf.from.value = "wheatland"; pf.to.value = "vienna"; }
+    pf.purpose.value = `${sf.markets.value} market load`;
+    pf.scrollIntoView({ behavior: "smooth" });
+  });
+}
+
+function renderAll() { renderCards(); renderPlan(); renderPending(); if (map) renderMap(); }
+
+function askName(force) {
+  const dlg = $("#name-dialog"), f = $("#name-form");
+  f.name.value = myName();
+  $("#signout-btn").hidden = Store.mode !== "supabase";
+  dlg.onclose = async () => {
+    if (dlg.returnValue === "signout") { await Store.signOut(); location.reload(); return; }
+    if (dlg.returnValue === "save" && f.name.value.trim()) localStorage.setItem("pvf-name", f.name.value.trim());
+    setWho();
+    if (force && !myName()) askName(true);
+  };
+  dlg.showModal();
+}
+function setWho() { $("#who").textContent = myName() ? "👤 " + myName() : "Set your name"; }
+
+async function showLogin() {
+  $("#login").hidden = false;
+  const f = $("#login-form");
+  return new Promise(resolve => {
+    f.onsubmit = async e => {
+      e.preventDefault();
+      $("#login-error").textContent = "";
+      try { await Store.signIn(f.password.value); $("#login").hidden = true; resolve(); }
+      catch (err) { $("#login-error").textContent = /invalid/i.test(err.message) ? "Wrong password." : err.message; }
+    };
+  });
+}
+
+async function init() {
+  [STATUSES, CARGO] = await Promise.all(["statuses.json", "cargo-categories.json"].map(Store.fetchJSON));
+  await Store.init(renderAll);
+  if (await Store.needsLogin()) await showLogin();
+  try { await Store.load(); }
+  catch (e) { showBanner("Couldn't load farm data: " + e.message, "error"); }
+  $("#app").hidden = false;
+
+  const f = $("#checkin-form");
+  options(f.at, locations(), "GPS point only");
+  options(f.to, locations(), "—");
+  options(f.status, STATUSES);
+  $("#ci-cargo").insertAdjacentHTML("beforeend",
+    CARGO.map(c => `<label class="chip"><input type="checkbox" value="${esc(c.id)}">${esc(c.label)}</label>`).join(""));
+
+  const pf = $("#plan-form");
+  options(pf.vehicle, vehicles()); options(pf.from, locations(), "From (optional)"); options(pf.to, locations());
+  pf.date.value = localISODate(new Date());
+  pf.onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await Store.addPlan({ vehicle_id: pf.vehicle.value, plan_date: pf.date.value, from_location: pf.from.value || null,
+        to_location: pf.to.value, depart_time: pf.time.value || null, purpose: pf.purpose.value || null });
+      pf.purpose.value = ""; renderPlan();
+    } catch (err) { showBanner("Plan not saved: " + err.message, "error"); }
+  };
+  const sf = $("#suggest-form");
+  sf.date.value = localISODate(new Date());
+  sf.onsubmit = renderSuggestions;
+
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("nav button, .tab").forEach(x => x.classList.remove("active"));
+    b.classList.add("active"); $("#tab-" + b.dataset.tab).classList.add("active");
+    if (b.dataset.tab === "map") renderMap();
+  });
+  $("#who").onclick = () => askName(false);
+  setWho();
+  renderAll();
+  if (!myName()) askName(true);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+init();

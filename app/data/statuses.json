@@ -1,0 +1,7 @@
+[
+  {"id":"ready","label":"Ready","color":"#2e7d32"},
+  {"id":"in_use","label":"In use / on the road","color":"#1565c0"},
+  {"id":"needs_repair","label":"Needs repair","color":"#e65100"},
+  {"id":"dead_battery","label":"Dead battery","color":"#c62828","notes":"Most common problem Hana mentioned: key left on drains the battery."},
+  {"id":"out_of_service","label":"Out of service","color":"#616161"}
+]

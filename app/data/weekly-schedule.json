@@ -1,0 +1,11 @@
+{
+  "source":"Recording.txt 06:19-08:17. Changes by season.",
+  "days":[
+    {"day":"Wed","summary":"Dig roots at Wheatland (potatoes, garlic, sweet potatoes, carrots); prep ground. Hana may send a big vehicle (e.g. Dooley) out to Wheatland so it can come back loaded Friday.","typical_trips":[{"from":"vienna","to":"wheatland","why":"position capacity for Thu/Fri"}]},
+    {"day":"Thu","summary":"Harvest on both farms for weekend markets and CSA. Bring everything home from Wheatland, wash, put in coolers.","typical_trips":[{"from":"wheatland","to":"vienna","why":"Thursday harvest"}]},
+    {"day":"Fri","summary":"Market prep in Vienna (bagging into sellable quantities). Wheatland finishes picking (flowers, herbs, lettuce); a truck often comes back to Vienna around noon. Load trucks if cool, else coolers.","typical_trips":[{"from":"wheatland","to":"vienna","depart":"~12:00","why":"last of the picking (fragile items)"}]},
+    {"day":"Sat","summary":"Markets and CSA.","typical_trips":[{"from":"vienna","to":"mkt-*","why":"markets"}]},
+    {"day":"Sun","summary":"Markets and CSA.","typical_trips":[{"from":"vienna","to":"mkt-*","why":"markets"}]}
+  ],
+  "flower_season_weeks":20
+}

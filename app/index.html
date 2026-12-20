@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<title>PVF Vehicles</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>PVF Vehicles</h1>
+  <button id="who" class="header-btn"></button>
+</header>
+<div id="banner" hidden></div>
+
+<section id="login" hidden>
+  <form id="login-form">
+    <h2>Farm sign in</h2>
+    <p class="muted">Use the farm password. Ask Hana if you don't have it.</p>
+    <input type="password" name="password" placeholder="Farm password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Sign in</button>
+    <p id="login-error" class="error"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+<nav>
+  <button data-tab="vehicles" class="active">Vehicles</button>
+  <button data-tab="map">Map</button>
+  <button data-tab="plan">Plan</button>
+</nav>
+<main>
+  <section id="tab-vehicles" class="tab active">
+    <h2>Shared pickups</h2>
+    <div id="cards-shared" class="cards"></div>
+    <h2>Farm vehicles</h2>
+    <div id="cards-farm" class="cards"></div>
+  </section>
+  <section id="tab-map" class="tab"><div id="map"></div></section>
+  <section id="tab-plan" class="tab">
+    <form id="suggest-form" class="panel">
+      <h3>Which vehicle should I use?</h3>
+      <label>Day <input type="date" name="date" required></label>
+      <label>Trip
+        <select name="trip">
+          <option value="shuttle">Wheatland ↔ Vienna</option>
+          <option value="market">Market run</option>
+        </select>
+      </label>
+      <label>How many markets is the load for? <input type="number" name="markets" min="1" max="8" value="2" required></label>
+      <label class="check"><input type="checkbox" name="tall"> Lots of flowers / needs to stand up and load to the ceiling</label>
+      <button type="submit" class="primary">Suggest</button>
+      <div id="suggestions"></div>
+    </form>
+    <div id="plan-board"></div>
+    <form id="plan-form" class="panel">
+      <h3>Add a plan</h3>
+      <select name="vehicle" required></select>
+      <input type="date" name="date" required>
+      <select name="from"></select>
+      <select name="to" required></select>
+      <input type="time" name="time">
+      <input name="purpose" placeholder="Why (e.g. bring flowers back Friday)" maxlength="200">
+      <button type="submit" class="primary">Add</button>
+    </form>
+  </section>
+</main>
+</div>
+
+<dialog id="checkin">
+  <form method="dialog" id="checkin-form">
+    <h3 id="ci-title">Check in</h3>
+    <p id="ci-gps" class="muted">Getting location…</p>
+    <label>Where it is now <select name="at"></select></label>
+    <label>Heading to <select name="to"></select></label>
+    <label>Status <select name="status"></select></label>
+    <fieldset id="ci-cargo"><legend>What's in it</legend></fieldset>
+    <label>Note <input name="note" placeholder="optional" maxlength="200"></label>
+    <div class="row">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="save" class="primary">Save check-in</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="name-dialog">
+  <form method="dialog" id="name-form">
+    <h3>What's your name?</h3>
+    <p class="muted">It shows on the check-ins you make from this phone.</p>
+    <input name="name" maxlength="40" autocomplete="name" required>
+    <div class="row">
+      <button value="signout" formnovalidate id="signout-btn">Sign out</button>
+      <button value="save" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/supabase/supabase.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="suggest.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+// Data layer. Two backends with the same functions:
+//  - Local: saves on this device only (used when config.js has no Supabase keys)
+//  - Supabase: shared live data for the whole farm (tables in db/schema.sql)
+// app.js only talks to `Store`, never to Supabase directly.
+
+const Store = (() => {
+  const cfg = window.FARM_CONFIG;
+  const LOCAL_KEY = "pvf-vehicles-v1";
+  const QUEUE_KEY = "pvf-pending-checkins";
+  const useSupabase = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase);
+  let sb = null;
+  let onChange = () => {};
+  let cache = { vehicles: [], locations: [], checkins: [], plans: [], status: {} };
+
+  const byNewest = (a, b) => b.created_at.localeCompare(a.created_at);
+  const fetchJSON = name => fetch(cfg.dataPath + name).then(r => r.json());
+  const todayISO = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
+
+  // ---------- Local backend ----------
+  const local = {
+    read() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}; } catch (e) { return {}; } },
+    write() { localStorage.setItem(LOCAL_KEY, JSON.stringify({ checkins: cache.checkins, plans: cache.plans, status: cache.status })); },
+    async load() {
+      const s = local.read();
+      cache.checkins = s.checkins || []; cache.plans = s.plans || []; cache.status = s.status || {};
+      [cache.vehicles, cache.locations] = await Promise.all([fetchJSON("vehicles.json"), fetchJSON("locations.json")]);
+    },
+    async addCheckin(c) {
+      c.created_at = new Date().toISOString();
+      cache.checkins.push(c);
+      if (c.status) cache.status[c.vehicle_id] = c.status;
+      local.write();
+    },
+    async addPlan(p) { p.id = Date.now(); cache.plans.push(p); local.write(); },
+    async removePlan(id) { cache.plans = cache.plans.filter(p => p.id !== id); local.write(); },
+  };
+
+  // ---------- Supabase backend ----------
+  const remote = {
+    async loadVehicles() {
+      const { data, error } = await sb.from("vehicles").select("*").order("name");
+      if (error) throw error;
+      cache.vehicles = data;
+      cache.status = Object.fromEntries(data.map(v => [v.id, v.status]));
+    },
+    async loadCheckins() {
+      const since = new Date(Date.now() - 30 * 864e5).toISOString();
+      const { data, error } = await sb.from("check_ins").select("*")
+        .gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
+      if (error) throw error;
+      cache.checkins = data.concat(queue.read().map(q => ({ ...q, pending: true })));
+    },
+    async loadPlans() {
+      const { data, error } = await sb.from("plans").select("*").gte("plan_date", todayISO());
+      if (error) throw error;
+      cache.plans = data;
+    },
+    async load() {
+      const { data, error } = await sb.from("locations").select("*").order("name");
+      if (error) throw error;
+      cache.locations = data;
+      await Promise.all([remote.loadVehicles(), remote.loadCheckins(), remote.loadPlans()]);
+    },
+    subscribe() {
+      sb.channel("farm")
+        .on("postgres_changes", { event: "*", schema: "public", table: "check_ins" }, () => remote.loadCheckins().then(onChange))
+        .on("postgres_changes", { event: "*", schema: "public", table: "plans" }, () => remote.loadPlans().then(onChange))
+        .on("postgres_changes", { event: "*", schema: "public", table: "vehicles" }, () => remote.loadVehicles().then(onChange))
+        .subscribe();
+      // Catch up after the phone wakes up or gets signal back.
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) remote.refresh(); });
+      window.addEventListener("online", () => queue.flush().then(remote.refresh));
+    },
+    async refresh() {
+      try { await Promise.all([remote.loadVehicles(), remote.loadCheckins(), remote.loadPlans()]); onChange(); }
+      catch (e) {
+        console.warn("refresh failed", e);
+        cache.checkins = cache.checkins.filter(c => !c.pending).concat(queue.read().map(q => ({ ...q, pending: true })));
+        onChange();
+      }
+    },
+    async insertCheckin(c) {
+      const row = { ...c }; delete row.pending; delete row.created_at;
+      const { error } = await sb.from("check_ins").insert(row);
+      if (error) throw error;
+      if (c.status) {
+        const r = await sb.from("vehicles").update({ status: c.status }).eq("id", c.vehicle_id);
+        if (r.error) throw r.error;
+      }
+    },
+    async addCheckin(c) {
+      try {
+        await remote.insertCheckin(c);
+      } catch (e) {
+        // No signal (common at the farm): keep it and send when back online.
+        if (navigator.onLine === false || /fetch|network/i.test(e.message || "")) {
+          queue.push(c);
+        } else throw e;
+      }
+      await remote.refresh();
+    },
+    async addPlan(p) {
+      const { error } = await sb.from("plans").insert(p);
+      if (error) throw error;
+      await remote.loadPlans();
+    },
+    async removePlan(id) {
+      const { error } = await sb.from("plans").delete().eq("id", id);
+      if (error) throw error;
+      await remote.loadPlans();
+    },
+  };
+
+  // Check-ins made with no signal wait here until the phone is back online.
+  const queue = {
+    read() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; } catch (e) { return []; } },
+    write(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); },
+    push(c) { const q = queue.read(); q.push({ ...c, created_at: new Date().toISOString() }); queue.write(q); },
+    async flush() {
+      const q = queue.read(); const left = [];
+      for (const c of q) {
+        try { await remote.insertCheckin(c); } catch (e) { left.push(c); }
+      }
+      queue.write(left);
+    },
+  };
+
+  const backend = useSupabase ? remote : local;
+
+  return {
+    mode: useSupabase ? "supabase" : "local",
+    async init(changeHandler) {
+      onChange = changeHandler || onChange;
+      if (useSupabase) sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+    },
+    async needsLogin() {
+      if (!useSupabase) return false;
+      const { data } = await sb.auth.getSession();
+      return !data.session;
+    },
+    async signIn(password) {
+      const { error } = await sb.auth.signInWithPassword({ email: cfg.farmLoginEmail, password });
+      if (error) throw error;
+    },
+    async signOut() { if (sb) await sb.auth.signOut(); },
+    async load() {
+      await backend.load();
+      if (useSupabase) { await queue.flush(); remote.subscribe(); }
+    },
+    fetchJSON,
+    vehicles: () => cache.vehicles,
+    locations: () => cache.locations,
+    latestCheckin: id => cache.checkins.filter(c => c.vehicle_id === id).sort(byNewest)[0],
+    history: (id, n = 5) => cache.checkins.filter(c => c.vehicle_id === id).sort(byNewest).slice(0, n),
+    status: id => cache.status[id] || "ready",
+    pendingCount: () => (useSupabase ? queue.read().length : 0),
+    plans: () => cache.plans.slice().sort((a, b) =>
+      (a.plan_date + (a.depart_time || "")).localeCompare(b.plan_date + (b.depart_time || ""))),
+    addCheckin: c => backend.addCheckin(c),
+    addPlan: p => backend.addPlan(p),
+    removePlan: id => backend.removePlan(id),
+  };
+})();
