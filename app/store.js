@@ -120,9 +120,11 @@ const Store = (() => {
       if (!row.created_at) delete row.created_at;
       const { error } = await sb.from("check_ins").insert(row);
       if (error) throw error;
+      // The check-in is saved now. If the status update fails, don't throw: a retry would
+      // save the check-in twice. The next check-in fixes the status anyway.
       if (c.status) {
         const r = await sb.from("vehicles").update({ status: c.status }).eq("id", c.vehicle_id);
-        if (r.error) throw r.error;
+        if (r.error) console.warn("status not updated", r.error);
       }
     },
     async addCheckin(c) {
@@ -166,12 +168,18 @@ const Store = (() => {
     read() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; } catch (e) { return []; } },
     write(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); },
     push(c) { const q = queue.read(); q.push({ ...c, created_at: new Date().toISOString() }); queue.write(q); },
-    async flush() {
-      const q = queue.read(); const left = [];
-      for (const c of q) {
-        try { await remote.insertCheckin(c); } catch (e) { left.push(c); }
-      }
-      queue.write(left);
+    flushing: null,
+    // Send waiting check-ins one at a time. Only one flush runs at once, so nothing is sent twice.
+    flush() {
+      if (queue.flushing) return queue.flushing;
+      queue.flushing = (async () => {
+        for (const c of queue.read()) {
+          try { await remote.insertCheckin(c); }
+          catch (e) { break; }   // still no signal: try again later
+          queue.write(queue.read().filter(x => x.created_at !== c.created_at || x.vehicle_id !== c.vehicle_id));
+        }
+      })().finally(() => { queue.flushing = null; });
+      return queue.flushing;
     },
   };
 
