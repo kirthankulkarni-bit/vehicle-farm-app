@@ -363,6 +363,24 @@ async function showLogin() {
   });
 }
 
+// Nudge people to put the app on their home screen, once. iPhones have no install
+// prompt, so they get instructions instead.
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; setupInstallHint(); });
+function setupInstallHint() {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone || localStorage.getItem("pvf-install-dismissed")) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (!ios && !installEvent) return;
+  $("#install").hidden = false;
+  $("#install-text").textContent = ios
+    ? "Put this app on your home screen: tap the Share button, then “Add to Home Screen”."
+    : "Put this app on your home screen for one-tap check-ins.";
+  $("#install-btn").hidden = !installEvent;
+  $("#install-btn").onclick = async () => { installEvent.prompt(); await installEvent.userChoice; installEvent = null; $("#install").hidden = true; };
+  $("#install-close").onclick = () => { localStorage.setItem("pvf-install-dismissed", "1"); $("#install").hidden = true; };
+}
+
 async function init() {
   [STATUSES, CARGO] = await Promise.all(["statuses.json", "cargo-categories.json"].map(Store.fetchJSON));
   await Store.init(renderAll);
@@ -407,6 +425,7 @@ async function init() {
   }
   $("#who").onclick = () => askName(false);
   setWho();
+  setupInstallHint();
   renderAll();
   if (!myName()) askName(true);
   else openFromLink();

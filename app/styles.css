@@ -81,3 +81,7 @@ a.btn-link { display:inline-block; text-decoration:none; background:#fff; border
 #outlook-table td.k-vienna { background: #e3f2fd; }
 #outlook-table td[class*="k-mkt-"] { background: #f3e5f5; }
 #outlook-table td.k-none { color: #aaa; }
+#install { display:flex; align-items:center; gap:8px; padding: 10px 16px; background:#e8f5e9; font-size:.9rem; }
+#install[hidden] { display:none; }
+#install span { flex:1; }
+.link-close { background:none; border:0; font-size:1.1rem; cursor:pointer; color:#555; }
