@@ -156,7 +156,20 @@ const Store = (() => {
     pendingCount: () => (useSupabase ? queue.read().length : 0),
     plans: () => cache.plans.slice().sort((a, b) =>
       (a.plan_date + (a.depart_time || "")).localeCompare(b.plan_date + (b.depart_time || ""))),
+    allCheckins: () => cache.checkins.slice().sort(byNewest),
     addCheckin: c => backend.addCheckin(c),
+    // Device-only mode helpers for demos.
+    loadDemo(checkins, plans) {
+      if (useSupabase) throw new Error("Demo data only works in device-only mode");
+      cache.checkins = checkins; cache.plans = plans;
+      cache.status = {};
+      for (const c of checkins.slice().sort((a, b) => a.created_at.localeCompare(b.created_at))) if (c.status) cache.status[c.vehicle_id] = c.status;
+      local.write();
+    },
+    clearLocal() {
+      if (useSupabase) return;
+      cache.checkins = []; cache.plans = []; cache.status = {}; local.write();
+    },
     addPlan: p => backend.addPlan(p),
     removePlan: id => backend.removePlan(id),
   };

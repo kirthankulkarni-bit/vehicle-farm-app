@@ -51,3 +51,15 @@ fieldset { border:1px solid #ddd; border-radius: 8px; display:flex; flex-wrap:wr
 .suggestion { border-top:1px solid #eee; padding: 8px 0; }
 button.link.use { color: var(--green); font-size: .9rem; font-weight:600; }
 .leaflet-tooltip { font-weight: 600; }
+
+.card.stale { box-shadow: inset 4px 0 0 #f9a825, 0 1px 3px rgba(0,0,0,.08); }
+.stale-note { color:#8d6e00; font-size:.85rem; }
+.card-top strong { cursor:pointer; text-decoration: underline dotted; }
+button.secondary { background:#fff; border:1px solid var(--green); color: var(--green); padding: 10px 12px; border-radius: 10px; font-size: .95rem; }
+.panel-row { margin-bottom: 12px; }
+footer { padding: 16px; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:1100px; margin: 0 auto 24px; }
+footer p { width:100%; text-align:center; }
+.tip { background:#fff8e1; padding:8px 10px; border-radius:8px; font-size:.85rem; margin:0; }
+#d-history { padding-left: 18px; margin: 0; display:grid; gap:6px; font-size:.9rem; }
+#d-history li .muted { display:block; }
+dialog h4 { margin: 8px 0 0; }

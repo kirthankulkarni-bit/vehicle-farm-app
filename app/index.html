@@ -57,6 +57,7 @@
       <button type="submit" class="primary">Suggest</button>
       <div id="suggestions"></div>
     </form>
+    <div class="panel-row"><button type="button" id="template-btn" class="secondary">Add the usual Wed–Fri trips</button></div>
     <div id="plan-board"></div>
     <form id="plan-form" class="panel">
       <h3>Add a plan</h3>
@@ -70,6 +71,14 @@
     </form>
   </section>
 </main>
+<footer>
+  <button type="button" id="csv-btn" class="secondary">Download check-in history (CSV)</button>
+  <span id="local-tools" hidden>
+    <button type="button" id="demo-btn" class="secondary">Load demo data</button>
+    <button type="button" id="clear-btn" class="secondary">Clear this device</button>
+  </span>
+  <p class="muted" id="mode-note"></p>
+</footer>
 </div>
 
 <dialog id="checkin">
@@ -81,9 +90,23 @@
     <label>Status <select name="status"></select></label>
     <fieldset id="ci-cargo"><legend>What's in it</legend></fieldset>
     <label>Note <input name="note" placeholder="optional" maxlength="200"></label>
+    <p id="key-tip" class="tip">🔑 Parking it? Turn the key all the way off. A key left on drains the battery.</p>
     <div class="row">
       <button value="cancel" formnovalidate>Cancel</button>
       <button value="save" class="primary">Save check-in</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="detail">
+  <form method="dialog">
+    <h3 id="d-title"></h3>
+    <div id="d-info" class="muted"></div>
+    <h4>Recent check-ins</h4>
+    <ol id="d-history"></ol>
+    <div class="row">
+      <button value="map" id="d-map">Show on map</button>
+      <button value="close" class="primary">Close</button>
     </div>
   </form>
 </dialog>
@@ -105,6 +128,7 @@
 <script src="config.js"></script>
 <script src="store.js"></script>
 <script src="suggest.js"></script>
+<script src="extras.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

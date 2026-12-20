@@ -1,8 +1,8 @@
 // Offline support: keep the app's own files so it opens with no signal.
 // Network first (so updates show up), cached copy when offline.
 // Only same-site files are cached; live Supabase data is never cached here.
-const CACHE = "pvf-v2";
-const SHELL = ["./", "index.html", "styles.css", "config.js", "store.js", "suggest.js", "app.js",
+const CACHE = "pvf-v3";
+const SHELL = ["./", "index.html", "styles.css", "config.js", "store.js", "suggest.js", "extras.js", "app.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
   "data/vehicles.json", "data/locations.json", "data/statuses.json", "data/cargo-categories.json",
   "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css", "vendor/supabase/supabase.js"];

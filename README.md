@@ -9,7 +9,7 @@ who has the shared pickups, what's in each one, and where they're planned to go 
 - **Vehicle cards** for all 10 vehicles. The nephew's shared pickups are at the top. Each card shows status (ready, in use, needs repair, dead battery), last place, where it's heading, cargo, who moved it and when.
 - **"I moved this vehicle"** uses the phone's GPS. If the phone is inside a farm or market circle, the place gets named for you.
 - **Map** of the farms, the markets and the last position of every vehicle (OpenStreetMap, free).
-- **Plan board** for the next 5 days.
+- **Plan board** for the next 7 days.
 - **"Which vehicle should I use?"** suggests the smallest vehicle that's ready and fits the load, based on what Hana said on the call.
 - **Works offline.** The app opens with no signal. A check-in made without signal is saved on the phone and sent automatically when signal comes back.
 - **Installs to the home screen** (Add to Home Screen on iPhone, Install app on Android).

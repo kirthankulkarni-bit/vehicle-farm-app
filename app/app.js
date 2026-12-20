@@ -1,4 +1,5 @@
 let STATUSES = [], CARGO = [];
+const STALE_HOURS = 24;   // a card is flagged if nobody has checked the vehicle in for this long
 let map, markers = {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -14,8 +15,8 @@ const ago = iso => {
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
   if (m < 1) return "just now";
   if (m < 60) return m + " min ago";
-  if (m < 1440) return Math.round(m / 60) + " h ago";
-  return Math.round(m / 1440) + " d ago";
+  if (m < 1440) { const h = Math.round(m / 60); return h + (h === 1 ? " hour ago" : " hours ago"); }
+  const d = Math.round(m / 1440); return d + (d === 1 ? " day ago" : " days ago");
 };
 
 // Distance in metres between two lat/lng points.
@@ -51,7 +52,8 @@ function card(v) {
   const last = Store.latestCheckin(v.id);
   const st = statusOf(Store.status(v.id));
   const el = document.createElement("article");
-  el.className = "card";
+  const stale = !last || Date.now() - new Date(last.created_at) > STALE_HOURS * 3600e3;
+  el.className = "card" + (stale ? " stale" : "");
   el.innerHTML = `
     <div class="card-top">
       <strong>${esc(v.name)}</strong>
@@ -63,8 +65,10 @@ function card(v) {
     <div class="muted">${last ? `${ago(last.created_at)}${last.person_name ? " by " + esc(last.person_name) : ""}${last.pending ? " · waiting for signal" : ""}` : ""}</div>
     ${last && last.cargo && last.cargo.length ? `<div class="cargo">${last.cargo.map(c => esc((CARGO.find(x => x.id === c) || {}).label || c)).join(", ")}</div>` : ""}
     ${last && last.note ? `<div class="muted">“${esc(last.note)}”</div>` : ""}
+    ${stale && last ? `<div class="stale-note">Not checked in for ${ago(last.created_at).replace(" ago", "")}. It may have moved.</div>` : ""}
     <button class="primary">I moved this vehicle</button>`;
   el.querySelector("button").onclick = () => openCheckin(v);
+  el.querySelector("strong").onclick = () => openDetail(v);
   return el;
 }
 
@@ -93,12 +97,18 @@ function renderMap() {
       .bindPopup(`<b>${esc(v.name)}</b><br>${esc(statusOf(Store.status(v.id)).label)}<br>${ago(c.created_at)}${c.person_name ? " by " + esc(c.person_name) : ""}`);
   });
   setTimeout(() => map.invalidateSize(), 50);
+  if (!renderMap.fitted) {
+    const pts = locations().filter(l => l.kind === "farm" && l.lat != null).map(l => [l.lat, l.lng])
+      .concat(Object.values(markers).map(m => m.getLatLng()));
+    if (pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 13 });
+    renderMap.fitted = true;
+  }
 }
 
 function renderPlan() {
   const board = $("#plan-board");
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const days = [...Array(5)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; });
+  const days = [...Array(7)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d; });
   const plans = Store.plans();
   board.innerHTML = days.map(d => {
     const key = localISODate(d);
@@ -128,6 +138,8 @@ function openCheckin(v) {
   f.status.value = Store.status(v.id);
   f.to.value = ""; f.note.value = ""; f.at.value = "";
   f.querySelectorAll("#ci-cargo input").forEach(i => i.checked = false);
+  const tip = () => $("#key-tip").hidden = !!f.to.value || f.status.value === "in_use";
+  f.to.onchange = tip; f.status.onchange = tip; tip();
   pendingFix = null;
   $("#ci-gps").textContent = "Getting location…";
   if ("geolocation" in navigator) {
@@ -178,6 +190,53 @@ function renderSuggestions(e) {
     pf.purpose.value = `${sf.markets.value} market load`;
     pf.scrollIntoView({ behavior: "smooth" });
   });
+}
+
+function openDetail(v) {
+  const dlg = $("#detail");
+  $("#d-title").textContent = v.name;
+  const cap = v.capacity_markets ? `about ${v.capacity_markets} market${v.capacity_markets > 1 ? "s" : ""} per load${v.capacity_estimated ? " (estimate)" : ""}` : "";
+  $("#d-info").innerHTML = [esc(v.type), cap && esc(cap), v.notes && esc(v.notes)].filter(Boolean).join("<br>");
+  const hist = Store.history(v.id, 10);
+  $("#d-history").innerHTML = hist.length ? hist.map(c => `<li>
+      <b>${c.location_id ? esc(locName(c.location_id)) : "GPS point"}</b>${c.heading_to ? " → " + esc(locName(c.heading_to)) : ""}
+      <span class="muted">${new Date(c.created_at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
+      ${c.person_name ? " · " + esc(c.person_name) : ""} · ${esc(statusOf(c.status).label)}${c.note ? " · “" + esc(c.note) + "”" : ""}</span></li>`).join("")
+    : "<li class='muted'>No check-ins yet</li>";
+  const last = Store.latestCheckin(v.id);
+  $("#d-map").hidden = !(last && last.lat != null);
+  dlg.onclose = () => { if (dlg.returnValue === "map") showOnMap(v.id); };
+  dlg.showModal();
+}
+
+function showTab(name) {
+  document.querySelectorAll("nav button, .tab").forEach(x => x.classList.remove("active"));
+  document.querySelector(`nav button[data-tab=${name}]`).classList.add("active");
+  $("#tab-" + name).classList.add("active");
+  if (name === "map") renderMap();
+}
+
+function showOnMap(id) {
+  showTab("map");
+  const c = Store.latestCheckin(id);
+  if (c && c.lat != null) { map.setView([c.lat, c.lng], 14); markers[id] && markers[id].openPopup(); }
+}
+
+async function addUsualTrips() {
+  const rows = newTemplateRows(Store.plans(), weeklyTemplate());
+  if (!rows.length) { showBanner("The usual trips are already on the board."); return; }
+  try { for (const r of rows) await Store.addPlan(r); showBanner(`Added ${rows.length} usual trip${rows.length > 1 ? "s" : ""}. Change or remove any that don't fit this week.`); }
+  catch (e) { showBanner("Couldn't add trips: " + e.message, "error"); }
+  renderPlan();
+}
+
+function downloadCSV() {
+  const csv = checkinsCSV(Store.allCheckins(), vehName, locName);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `pvf-checkins-${localISODate(new Date())}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function renderAll() { renderCards(); renderPlan(); renderPending(); if (map) renderMap(); }
@@ -239,11 +298,17 @@ async function init() {
   sf.date.value = localISODate(new Date());
   sf.onsubmit = renderSuggestions;
 
-  document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("nav button, .tab").forEach(x => x.classList.remove("active"));
-    b.classList.add("active"); $("#tab-" + b.dataset.tab).classList.add("active");
-    if (b.dataset.tab === "map") renderMap();
-  });
+  document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  $("#template-btn").onclick = addUsualTrips;
+  $("#csv-btn").onclick = downloadCSV;
+  if (Store.mode === "local") {
+    $("#local-tools").hidden = false;
+    $("#mode-note").textContent = "Device-only mode: data is saved on this phone and not shared.";
+    $("#demo-btn").onclick = () => { const d = demoData(); Store.loadDemo(d.checkins, d.plans); renderAll(); showBanner("Demo data loaded."); };
+    $("#clear-btn").onclick = () => { Store.clearLocal(); renderAll(); showBanner("This device's data was cleared."); };
+  } else {
+    $("#mode-note").textContent = "Shared mode: everyone signed in to the farm login sees the same data.";
+  }
   $("#who").onclick = () => askName(false);
   setWho();
   renderAll();
